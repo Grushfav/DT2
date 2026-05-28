@@ -11,6 +11,7 @@ node_modules/
 # Build outputs
 dist/
 build/
+**/dist/
 *.log
 
 # OS files
@@ -34,9 +35,3 @@ coverage/
 *.tmp
 *.temp
 .cache/
-
-# Lock files (optional - some teams commit these)
-# pnpm-lock.yaml
-# package-lock.json
-# yarn.lock
-

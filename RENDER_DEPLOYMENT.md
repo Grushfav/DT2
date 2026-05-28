@@ -47,7 +47,7 @@ Fill in the following settings:
 
 - **Name:** `bt2-horizon-frontend` (or your preferred name)
 - **Branch:** `main` (or your default branch)
-- **Root Directory:** Leave empty (root of repo)
+- **Root Directory:** `frontend`
 
 ### Build Settings
 

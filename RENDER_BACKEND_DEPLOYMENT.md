@@ -1,13 +1,14 @@
 # Deploying Backend to Render
 
-This guide will help you deploy the BT2 Horizon backend (Express.js + Supabase) to Render as a Web Service.
+This guide will help you deploy the BT2 Horizon backend (Express.js + Neon Postgres + Cloudflare R2) to Render as a Web Service.
 
 ## Prerequisites
 
 1. A Render account (sign up at https://render.com)
 2. Your code pushed to a Git repository (GitHub, GitLab, or Bitbucket)
-3. Supabase project set up with database schema
-4. Environment variables ready (Supabase credentials, JWT secret, etc.)
+3. **Neon** Postgres project with schema applied — see `backend/NEON_R2_SETUP.md`
+4. **Cloudflare R2** bucket for image uploads (optional until you use admin uploads)
+5. Environment variables ready (Neon, R2, JWT secret, etc.)
 
 ---
 
@@ -51,7 +52,7 @@ Fill in the following settings:
 - **Name:** `bt2-backend` (or your preferred name)
 - **Region:** Choose closest to your users (e.g., `Oregon (US West)`)
 - **Branch:** `main` (or your default branch)
-- **Root Directory:** `server` (important! Your backend code is in the `server` folder)
+- **Root Directory:** `backend` (important! Your backend code is in the `backend` folder)
 - **Runtime:** `Node`
 - **Build Command:** 
   ```bash
@@ -91,8 +92,13 @@ Click **"Advanced"** → **"Add Environment Variable"** and add all required var
 
 | Key | Value | Description | Where to Get |
 |-----|-------|-------------|--------------|
-| `SUPABASE_URL` | `https://xxxxx.supabase.co` | Your Supabase project URL | Supabase Dashboard > Settings > API |
-| `SUPABASE_SERVICE_ROLE_KEY` | `eyJhbGci...` | Supabase service role key (secret!) | Supabase Dashboard > Settings > API > service_role key |
+| `DATABASE_DRIVER` | `postgres` | Database backend | - |
+| `DATABASE_URL` | `postgresql://...` | Neon pooled connection string | Neon Dashboard → Connect |
+| `R2_ACCOUNT_ID` | `...` | Cloudflare account ID | R2 overview |
+| `R2_ACCESS_KEY_ID` | `...` | R2 API token | R2 → Manage API tokens |
+| `R2_SECRET_ACCESS_KEY` | `...` | R2 API token secret | R2 → Manage API tokens |
+| `R2_BUCKET_NAME` | `bt2-images` | R2 bucket name | R2 → Create bucket |
+| `R2_PUBLIC_URL` | `https://pub-xxx.r2.dev` | Public base URL for images | R2 bucket public access / custom domain |
 | `PORT` | `4000` | Server port (Render sets this automatically, but keep for local dev) | - |
 | `ADMIN_KEY` | `your-secure-admin-key` | Secret key for admin API access | Generate a strong random string |
 | `JWT_SECRET` | `your-jwt-secret-key` | Secret for JWT token signing | Generate a strong random string |
@@ -126,9 +132,9 @@ Click **"Advanced"** → **"Add Environment Variable"** and add all required var
 1. Click **"Create Web Service"**
 2. Render will automatically:
    - Clone your repository
-   - Navigate to `server` directory
+   - Navigate to `backend` directory
    - Install dependencies (`npm install`)
-   - Start the server (`npm start`)
+   - Start the backend (`npm start`)
 3. Wait for deployment to complete (usually 2-5 minutes)
 4. Check build logs for any errors
 
@@ -162,7 +168,7 @@ Once deployed, Render will provide you with:
 
 Update your backend CORS configuration to allow your frontend domain:
 
-In `server/index.js`, update the CORS configuration:
+In `backend/index.js`, update the CORS configuration:
 
 ```javascript
 app.use(cors({
@@ -211,7 +217,7 @@ Your backend serves `admin.html` at `/admin.html`. After deployment:
 
 - **Admin Dashboard URL:** `https://bt2-backend.onrender.com/admin.html`
 
-Make sure the admin dashboard JavaScript uses the correct API base URL. Check `server/admin.html` for any hardcoded URLs.
+Make sure the admin dashboard JavaScript uses the correct API base URL. Check `backend/admin.html` for any hardcoded URLs.
 
 ---
 
@@ -221,7 +227,7 @@ Make sure the admin dashboard JavaScript uses the correct API base URL. Check `s
 
 **Error: "Cannot find module"**
 - Check that `package.json` has all dependencies listed
-- Verify `Root Directory` is set to `server`
+- Verify `Root Directory` is set to `backend`
 - Check build logs for missing dependencies
 
 **Error: "Port already in use"**
@@ -229,20 +235,20 @@ Make sure the admin dashboard JavaScript uses the correct API base URL. Check `s
 - Don't hardcode port numbers
 
 **Error: "ENOENT: no such file or directory"**
-- Verify `Root Directory` is set to `server`
-- Check that `index.js` exists in the `server` folder
+- Verify `Root Directory` is set to `backend`
+- Check that `index.js` exists in the `backend` folder
 
 ### Database Connection Issues
 
-**Error: "Failed to connect to Supabase"**
-- Verify `SUPABASE_URL` is correct (no trailing slash)
-- Verify `SUPABASE_SERVICE_ROLE_KEY` is the service role key (not anon key)
-- Check Supabase project is active and not paused
+**Error: "Failed to connect" / database errors**
+- Verify `DATABASE_URL` is the Neon pooled connection string with `?sslmode=require`
+- Run `schema.sql` and `schema-extras.sql` in Neon SQL Editor
+- Run `npm run check:db` locally to test
 
 ### CORS Errors
 
 If frontend can't connect to backend:
-1. Check CORS configuration in `server/index.js`
+1. Check CORS configuration in `backend/index.js`
 2. Verify frontend URL is in allowed origins
 3. Check browser console for specific CORS error messages
 
@@ -275,14 +281,18 @@ services:
     runtime: node
     plan: free  # or starter, standard
     region: oregon
-    buildCommand: cd server && npm install
-    startCommand: cd server && npm start
-    rootDir: server
+    buildCommand: cd backend && npm install
+    startCommand: cd backend && npm start
+    rootDir: backend
     envVars:
-      - key: SUPABASE_URL
+      - key: DATABASE_URL
         sync: false  # Set manually in dashboard
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false  # Set manually in dashboard
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
       - key: PORT
         value: 4000
       - key: ADMIN_KEY
@@ -314,7 +324,7 @@ Render automatically deploys on every push to your main branch. To disable:
 
 Render provides:
 - **Build logs** - See what happened during build
-- **Runtime logs** - See server output in real-time
+- **Runtime logs** - See backend output in real-time
 - **Metrics** - View CPU, memory usage (on paid plans)
 - **Events** - See deployment history
 
@@ -365,7 +375,7 @@ Render provides:
 - [ ] `.env` file in `.gitignore`
 - [ ] Render account created
 - [ ] Web service created and connected to repo
-- [ ] Root directory set to `server`
+- [ ] Root directory set to `backend`
 - [ ] Build command: `npm install` (or `pnpm install`)
 - [ ] Start command: `npm start` (or `pnpm start`)
 - [ ] All environment variables set in Render dashboard
@@ -382,15 +392,20 @@ Render provides:
 Name: bt2-backend
 Region: Oregon (US West)
 Branch: main
-Root Directory: server
+Root Directory: backend
 Runtime: Node
 Build Command: npm install
 Start Command: npm start
 Instance Type: Free (or Starter/Standard)
 
 Environment Variables:
-  SUPABASE_URL = https://xxxxx.supabase.co
-  SUPABASE_SERVICE_ROLE_KEY = eyJhbGci...
+  DATABASE_DRIVER = postgres
+  DATABASE_URL = postgresql://...
+  R2_ACCOUNT_ID = ...
+  R2_ACCESS_KEY_ID = ...
+  R2_SECRET_ACCESS_KEY = ...
+  R2_BUCKET_NAME = bt2-images
+  R2_PUBLIC_URL = https://pub-xxx.r2.dev
   PORT = 4000
   ADMIN_KEY = your-secure-admin-key
   JWT_SECRET = your-jwt-secret-key
@@ -440,7 +455,7 @@ openssl rand -base64 32
 ### Test Backend Locally Before Deploying
 
 ```bash
-cd server
+cd backend
 npm install
 npm start
 ```

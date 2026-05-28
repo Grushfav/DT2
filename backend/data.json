@@ -1,0 +1,113 @@
+{
+  "posts": [
+    {
+      "id": 1,
+      "title": "Welcome to BT2",
+      "slug": "welcome",
+      "content": "This is sample post content.",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "packages": [
+    {
+      "id": 1,
+      "code": "BT2-GRE-01",
+      "title": "Greek Islands Escape",
+      "nights": 7,
+      "price": "$1,099",
+      "img": "/assets/santorini.jpg",
+      "images": ["/assets/santorini.jpg"],
+      "inclusions": { "flights": true, "hotel": true, "meal": false, "vehicle": false },
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "code": "BT2-LON-02",
+      "title": "London City Break",
+      "nights": 4,
+      "price": "$899",
+      "img": "/assets/london.jpg",
+      "images": ["/assets/london.jpg"],
+      "inclusions": { "flights": true, "hotel": true, "meal": false, "vehicle": false },
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 3,
+      "code": "BT2-CRB-03",
+      "title": "Caribbean Getaway",
+      "nights": 5,
+      "price": "$1,299",
+      "img": "/assets/caribbean.jpg",
+      "images": ["/assets/caribbean.jpg"],
+      "inclusions": { "flights": true, "hotel": true, "meal": true, "vehicle": false },
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": 4,
+      "code": "BT2-NYC-04",
+      "title": "NYC Weekend",
+      "nights": 3,
+      "price": "$699",
+      "img": "/assets/nyc.jpg",
+      "images": ["/assets/nyc.jpg"],
+      "inclusions": { "flights": true, "hotel": true, "meal": false, "vehicle": false },
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "crazy_deals": [
+    {
+      "id": 1,
+      "title": "Santorini Flash Sale",
+      "subtitle": "Limited seats • Book now",
+      "discount_percent": 40,
+      "end_date": "2027-12-31T23:59:59.000Z",
+      "active": true,
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "affordable_destinations": [
+    { "id": 1, "country": "Jamaica", "city": "Montego Bay", "price": "$399", "display_order": 1, "active": true, "created_at": "2026-01-01T00:00:00.000Z", "updated_at": "2026-01-01T00:00:00.000Z" },
+    { "id": 2, "country": "Mexico", "city": "Cancun", "price": "$349", "display_order": 2, "active": true, "created_at": "2026-01-01T00:00:00.000Z", "updated_at": "2026-01-01T00:00:00.000Z" },
+    { "id": 3, "country": "Dominican Republic", "city": "Punta Cana", "price": "$329", "display_order": 3, "active": true, "created_at": "2026-01-01T00:00:00.000Z", "updated_at": "2026-01-01T00:00:00.000Z" }
+  ],
+  "calendar_deals": [],
+  "travel_trips": [
+    {
+      "id": 1,
+      "title": "Group Trip to Cancun",
+      "destination": "Cancun",
+      "country": "Mexico",
+      "start_date": "2026-08-01",
+      "end_date": "2026-08-08",
+      "max_participants": 12,
+      "current_participants": 4,
+      "status": "open",
+      "description": "Join fellow travelers for a week in Cancun.",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "testimonials": [
+    {
+      "id": 1,
+      "name": "Sarah M.",
+      "location": "Kingston, Jamaica",
+      "rating": 5,
+      "text": "Adrian made our honeymoon planning effortless. Highly recommend BT2!",
+      "status": "approved",
+      "created_at": "2026-01-15T00:00:00.000Z",
+      "updated_at": "2026-01-15T00:00:00.000Z"
+    }
+  ],
+  "chat_messages": [],
+  "users": [],
+  "form_drafts": [],
+  "requests": [],
+  "bank_details": []
+}

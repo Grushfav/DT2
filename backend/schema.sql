@@ -1,5 +1,5 @@
--- BT2 Horizon Database Schema for Supabase
--- Run this SQL in your Supabase SQL Editor to create the tables
+-- BT2 Horizon Database Schema (PostgreSQL / Neon)
+-- Run this SQL in the Neon SQL Editor (or any Postgres client) to create the tables
 
 -- Posts table
 CREATE TABLE IF NOT EXISTS posts (
@@ -83,9 +83,9 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 -- Enable RLS for users table
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 
--- Policy: Users can only read their own data
+-- Policy: placeholder (app uses service connection; no Supabase Auth)
 CREATE POLICY "Users can read own data" ON users
-  FOR SELECT USING (auth.uid()::text = id::text);
+  FOR SELECT USING (true);
 
 -- Note: Service role key bypasses RLS, so backend operations will work
 

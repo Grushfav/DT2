@@ -1,31 +1,17 @@
 {
-  "name": "bt2-horizon-prototype",
+  "name": "bt2-horizon",
   "version": "0.1.1",
   "private": true,
+  "description": "BT2 Horizon monorepo — frontend (Vite/React) and backend (Express)",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest",
-    "test:ui": "vitest --ui",
-    "test:run": "vitest run"
-  },
-  "dependencies": {
-    "framer-motion": "^10.12.16",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "socket.io-client": "^4.8.3"
-  },
-  "devDependencies": {
-    "@testing-library/jest-dom": "^6.1.5",
-    "@testing-library/react": "^14.1.2",
-    "@vitejs/plugin-react": "^4.0.0",
-    "@vitest/ui": "^1.1.0",
-    "autoprefixer": "^10.4.14",
-    "jsdom": "^23.0.1",
-    "postcss": "^8.4.24",
-    "tailwindcss": "^3.4.8",
-    "vite": "^5.2.1",
-    "vitest": "^1.1.0"
+    "dev": "npm run dev --prefix frontend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run start --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "preview": "npm run preview --prefix frontend",
+    "test": "npm run test --prefix frontend",
+    "test:run": "npm run test:run --prefix frontend",
+    "start:backend": "npm run start --prefix backend",
+    "install:all": "npm install --prefix frontend && npm install --prefix backend"
   }
 }

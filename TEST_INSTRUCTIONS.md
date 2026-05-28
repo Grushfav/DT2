@@ -4,7 +4,7 @@
 
 1. **Open the HTML test file directly in your browser:**
    ```
-   Open: src/components/CountrySelect.test.html
+   Open: frontend/src/components/CountrySelect.test.html
    ```
    - Double-click the file, or
    - Right-click → Open with → Your browser
@@ -21,8 +21,11 @@
 ### Step 1: Install Dependencies
 
 ```bash
+cd frontend
 npm install
 ```
+
+Or from the repo root: `npm run install:all`
 
 This will install:
 - `vitest` - Test runner
@@ -35,8 +38,11 @@ This will install:
 
 **Watch mode (runs tests on file changes):**
 ```bash
+cd frontend
 npm test
 ```
+
+Or from the repo root: `npm test`
 
 **Run once:**
 ```bash

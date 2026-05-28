@@ -29,7 +29,7 @@ function requireAdmin(req, res, next) {
   const key = req.header('x-admin-key')
   const token = req.header('Authorization')?.replace('Bearer ', '')
   
-  // Check JWT token first (preferred)
+  // JWT admin (valid token)
   if (token) {
     const decoded = auth.verifyToken(token)
     if (decoded && decoded.role === 'admin') {
@@ -37,8 +37,8 @@ function requireAdmin(req, res, next) {
       return next()
     }
   }
-  
-  // Fallback to admin key
+
+  // Admin key (also used when JWT is expired but key is sent)
   if (key && key === ADMIN_KEY) {
     // Set a minimal user object for admin key authentication
     req.user = { id: null, role: 'admin', isAdmin: true }
@@ -56,9 +56,20 @@ app.get('/api/posts', async (req, res) => {
 })
 
 app.post('/api/posts', requireAdmin, async (req, res) => {
-  const { title, slug, content } = req.body
-  const row = await db.insert('posts', { title, slug, content })
-  res.json({ id: row.id })
+  try {
+    const { title, slug, content } = req.body
+    if (!title || !slug) {
+      return res.status(400).json({ error: 'Title and slug are required' })
+    }
+    const row = await db.insert('posts', { title, slug, content: content || '' })
+    res.json({ id: row.id })
+  } catch (error) {
+    console.error('Create post error:', error)
+    if (error.code === '23505') {
+      return res.status(400).json({ error: 'A post with this slug already exists' })
+    }
+    res.status(500).json({ error: 'Failed to create post', detail: error.message })
+  }
 })
 
 app.put('/api/posts/:id', requireAdmin, async (req, res) => {
@@ -154,7 +165,7 @@ app.post('/api/packages', requireAdmin, async (req, res) => {
     res.json({ id: row.id })
   } catch (error) {
     console.error('Create package error:', error)
-    res.status(500).json({ error: 'Failed to create package' })
+    res.status(500).json({ error: 'Failed to create package', detail: error.message })
   }
 })
 
@@ -167,7 +178,7 @@ app.put('/api/packages/:id', requireAdmin, async (req, res) => {
     let imageArray = []
     if (Array.isArray(images)) {
       // If images array is provided, use it (even if empty, we'll validate)
-      imageArray = images.filter(img => img && img.trim() !== '') // Remove empty strings
+      imageArray = images.filter(img => img && (typeof img === 'string' ? img.trim() !== '' : true))
     } else if (img && img.trim() !== '') {
       // Fallback to single img field
       imageArray = [img]
@@ -201,7 +212,7 @@ app.put('/api/packages/:id', requireAdmin, async (req, res) => {
     res.json({ ok: true })
   } catch (error) {
     console.error('Update package error:', error)
-    res.status(500).json({ error: 'Failed to update package' })
+    res.status(500).json({ error: 'Failed to update package', detail: error.message })
   }
 })
 
@@ -1991,7 +2002,14 @@ app.use((req, res) => {
 })
 
 server.listen(PORT, () => {
+  const dbDriver = (process.env.DATABASE_DRIVER || 'postgres').toLowerCase()
   console.log(`BT2 backend listening on http://localhost:${PORT}`)
+  console.log(`Database driver: ${dbDriver}`)
+  if (dbDriver === 'json') {
+    console.log('Using local data.json (set DATABASE_DRIVER=postgres + DATABASE_URL for Neon)')
+  } else {
+    console.log('Using Postgres (Neon) — object storage: Cloudflare R2')
+  }
   console.log(`Socket.IO server ready for live chat`)
   console.log(`✅ Testimonials endpoints available at /api/testimonials`)
 })

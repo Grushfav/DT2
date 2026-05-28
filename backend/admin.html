@@ -1333,17 +1333,24 @@
       function headers(includeContentType = true){ 
         const token = localStorage.getItem('auth_token')
         const headersObj = {}
-        // Set Content-Type only if requested (not for FormData uploads)
         if (includeContentType) {
           headersObj['Content-Type'] = 'application/json'
         }
-        // Always use JWT token if available (admins login from main app)
         if (token) {
           headersObj['Authorization'] = `Bearer ${token}`
-        } else {
-          // Fallback: try to use admin key from localStorage (for backward compatibility)
-          const adminKey = localStorage.getItem('admin_key') || 'secret-admin-key'
-          headersObj['x-admin-key'] = adminKey
+        }
+        // Always send admin key so uploads/API work even if JWT is missing or expired
+        headersObj['x-admin-key'] = localStorage.getItem('admin_key') || 'secret-admin-key'
+        return headersObj
+      }
+
+      function uploadHeaders() {
+        const headersObj = {
+          'x-admin-key': localStorage.getItem('admin_key') || 'secret-admin-key'
+        }
+        const token = localStorage.getItem('auth_token')
+        if (token) {
+          headersObj['Authorization'] = `Bearer ${token}`
         }
         return headersObj
       }
@@ -1571,23 +1578,18 @@
           formData.append('bucket', 'images')
           formData.append('folder', 'packages')
           // For FormData, don't set Content-Type (browser will set it with boundary)
-          const uploadHeaders = {}
-          const token = localStorage.getItem('auth_token')
-          if (token) {
-            uploadHeaders['Authorization'] = `Bearer ${token}`
-          } else {
-            uploadHeaders['x-admin-key'] = localStorage.getItem('admin_key') || 'secret-admin-key'
-          }
           const res = await fetch(apiUrl('/api/upload'), {
             method: 'POST',
-            headers: uploadHeaders,
+            headers: uploadHeaders(),
             body: formData
           })
           if(res.ok) {
             const data = await res.json()
             uploadedUrls.push(data.url)
           } else {
-            alert('Failed to upload image: ' + file.name)
+            const errText = await res.text()
+            console.error('Upload failed:', res.status, errText)
+            alert('Failed to upload image: ' + file.name + ' (' + res.status + ')')
           }
         }
         return uploadedUrls
@@ -2085,23 +2087,18 @@
           formData.append('bucket', 'images')
           formData.append('folder', 'trips')
           // For FormData, don't set Content-Type (browser will set it with boundary)
-          const uploadHeaders = {}
-          const token = localStorage.getItem('auth_token')
-          if (token) {
-            uploadHeaders['Authorization'] = `Bearer ${token}`
-          } else {
-            uploadHeaders['x-admin-key'] = localStorage.getItem('admin_key') || 'secret-admin-key'
-          }
           const res = await fetch(apiUrl('/api/upload'), {
             method: 'POST',
-            headers: uploadHeaders,
+            headers: uploadHeaders(),
             body: formData
           })
           if(res.ok) {
             const data = await res.json()
             uploadedUrls.push(data.url)
           } else {
-            alert('Failed to upload image: ' + file.name)
+            const errText = await res.text()
+            console.error('Upload failed:', res.status, errText)
+            alert('Failed to upload image: ' + file.name + ' (' + res.status + ')')
           }
         }
         return uploadedUrls

@@ -5,10 +5,14 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "check:db": "node scripts/check-db.js",
+    "test:connections": "node scripts/test-connections.js",
+    "db:schema": "node scripts/apply-schema.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0",
+    "@aws-sdk/client-s3": "^3.758.0",
+    "pg": "^8.13.3",
     "bcryptjs": "^2.4.3",
     "body-parser": "^1.20.2",
     "cors": "^2.8.5",
