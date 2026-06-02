@@ -1,57 +1,88 @@
 import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useNotifications } from '../contexts/NotificationContext'
+import { API_BASE } from '../config/api'
+import { scrollToSection } from '../utils/scrollToSection'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+const NAV_ITEMS = [
+  { id: 'home', label: 'Home' },
+  { id: 'packages', label: 'Packages' },
+  { id: 'deals', label: 'Deals' },
+  { id: 'services', label: 'Services' },
+  { id: 'testimonials', label: 'Testimonials' },
+]
 
-export default function Nav({ onPrimaryClick = () => {}, onLoginClick = () => {}, onSavedFormsClick = () => {}, onMyRequestsClick = () => {}, onBankDetailsClick = () => {} }) {
+function NavLink({ id, label, onNavigate }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onNavigate(id)}
+      className="w-full text-left block px-3 py-2 rounded-lg hover:bg-white/10 transition-colors text-white/90 hover:text-white"
+    >
+      {label}
+    </button>
+  )
+}
+
+export default function Nav({
+  onPrimaryClick = () => {},
+  onLoginClick = () => {},
+  onSavedFormsClick = () => {},
+  onMyRequestsClick = () => {},
+  onBankDetailsClick = () => {},
+}) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const { user, logout, isAdmin } = useAuth()
+  const { user, logout, isAdmin, loading } = useAuth()
   const { unreadCount } = useNotifications()
+
+  const goTo = (sectionId) => {
+    scrollToSection(sectionId)
+    setMobileOpen(false)
+  }
+
+  const openChat = () => {
+    window.dispatchEvent(new CustomEvent('openLiveChat'))
+    setMobileOpen(false)
+  }
+
+  const goToAdmin = () => {
+    localStorage.setItem('frontend_url', window.location.origin)
+    window.location.href = `${API_BASE}/admin.html`
+  }
 
   return (
     <>
-      {/* Desktop left sidebar */}
-      <aside className="hidden md:flex flex-col fixed left-0 top-0 h-full w-72 bg-white/5 backdrop-blur-md border-r border-white/5 z-50 p-6 text-white">
-        <div className="flex items-center gap-3 mb-6">
-        
+      <aside className="hidden md:flex flex-col fixed left-0 top-0 h-full w-72 bg-white/5 backdrop-blur-md border-r border-white/10 z-50 p-6 text-white">
+        <div className="flex items-center gap-3 mb-8">
+          <img src="/images/bt2_logo.png" alt="" className="w-11 h-11 rounded-lg object-contain" />
           <div>
-            <div className="font-serif text-xl leading-none"><img src="/images/bt2_logo.png" alt="BT2 Horizon" className="w-12 h-12" /></div>
-            <div className="text-sm text-white/80">BT<sup>2</sup></div>
+            <div className="font-serif text-lg leading-tight">BT2 Horizon</div>
+            <div className="text-xs text-white/60">Travel &amp; Visa</div>
           </div>
         </div>
 
-        <nav className="flex-1">
-          <ul className="flex flex-col gap-3 text-sm">
-            <li><a href="#" className="block px-3 py-2 rounded hover:bg-white/5">Home</a></li>
-            <li><a href="#" className="block px-3 py-2 rounded hover:bg-white/5">Packages</a></li>
-            <li><a href="#" className="block px-3 py-2 rounded hover:bg-white/5">Deals</a></li>
-            <li><a href="#" className="block px-3 py-2 rounded hover:bg-white/5">Services</a></li>
-            <li><a href="#" className="block px-3 py-2 rounded hover:bg-white/5">Testimonials</a></li>
+        <nav className="flex-1" aria-label="Primary">
+          <ul className="flex flex-col gap-1 text-sm">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.id}>
+                <NavLink id={item.id} label={item.label} onNavigate={goTo} />
+              </li>
+            ))}
             {user && (
               <>
-                <li className="mt-4 pt-4 border-t border-white/10">
-                  <button
-                    onClick={onSavedFormsClick}
-                    className="w-full text-left block px-3 py-2 rounded hover:bg-white/5 transition-colors"
-                  >
-                    📋 My Saved Forms
+                <li className="mt-6 pt-4 border-t border-white/10">
+                  <button type="button" onClick={onSavedFormsClick} className="w-full text-left px-3 py-2 rounded-lg hover:bg-white/10 text-white/90">
+                    My Saved Forms
                   </button>
                 </li>
                 <li>
-                  <button
-                    onClick={onMyRequestsClick}
-                    className="w-full text-left block px-3 py-2 rounded hover:bg-white/5 transition-colors"
-                  >
-                    📝 My Requests
+                  <button type="button" onClick={onMyRequestsClick} className="w-full text-left px-3 py-2 rounded-lg hover:bg-white/10 text-white/90">
+                    My Requests
                   </button>
                 </li>
                 <li>
-                  <button
-                    onClick={onBankDetailsClick}
-                    className="w-full text-left block px-3 py-2 rounded hover:bg-white/5 transition-colors"
-                  >
-                    🏦 Bank Details
+                  <button type="button" onClick={onBankDetailsClick} className="w-full text-left px-3 py-2 rounded-lg hover:bg-white/10 text-white/90">
+                    Bank Details
                   </button>
                 </li>
               </>
@@ -59,220 +90,126 @@ export default function Nav({ onPrimaryClick = () => {}, onLoginClick = () => {}
           </ul>
         </nav>
 
-        <div className="mt-4">
-          {user ? (
+        <div className="mt-4 space-y-3">
+          <button
+            type="button"
+            onClick={onPrimaryClick}
+            className="w-full bg-teal hover:brightness-110 text-navy font-semibold px-4 py-3 rounded-lg transition-all"
+          >
+            Book Now
+          </button>
+
+          {loading ? (
+            <div className="h-10 rounded-lg bg-white/5 animate-pulse" />
+          ) : user ? (
             <>
-              <div className="mb-3 p-3 bg-white/5 rounded-lg">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 flex-1">
-                    <div className="text-sm font-semibold">{user.name || user.email}</div>
-                    {isAdmin && (
-                      <button
-                        onClick={() => {
-                          // Store frontend URL so logout can redirect back
-                          localStorage.setItem('frontend_url', window.location.origin)
-                          window.location.href = `${API_BASE}/admin.html`
-                        }}
-                        className="text-xs px-2 py-1 rounded bg-gold/20 hover:bg-gold/30 text-gold font-semibold transition-colors"
-                        title="Go to Admin Dashboard"
-                      >
-                        Dashboard
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <span className="text-lg">🔔</span>
+              <div className="p-3 bg-white/5 rounded-lg border border-white/10">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm font-semibold truncate">{user.name || user.email}</div>
+                  <button
+                    type="button"
+                    onClick={openChat}
+                    className="relative p-2 rounded-lg hover:bg-white/10"
+                    aria-label={`Messages${unreadCount ? `, ${unreadCount} unread` : ''}`}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
                     {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                      <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] rounded-full min-w-[18px] h-[18px] flex items-center justify-center font-bold px-1">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
-                  </div>
+                  </button>
                 </div>
-                {isAdmin && <div className="text-xs text-gold mt-1">Admin</div>}
+                {isAdmin && (
+                  <button type="button" onClick={goToAdmin} className="mt-2 text-xs text-gold hover:underline">
+                    Admin dashboard
+                  </button>
+                )}
               </div>
-              <button
-                onClick={logout}
-                className="w-full text-sm px-3 py-2 rounded bg-white/5 hover:bg-white/10 text-white transition-colors"
-              >
-                Logout
+              <button type="button" onClick={logout} className="w-full text-sm px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10">
+                Sign out
               </button>
             </>
           ) : (
-            <button
-              onClick={onLoginClick}
-              className="w-full bg-white/10 hover:bg-white/20 text-white font-semibold px-4 py-3 rounded-lg transition-colors"
-            >
-              Login
+            <button type="button" onClick={onLoginClick} className="w-full bg-white/10 hover:bg-white/15 font-semibold px-4 py-3 rounded-lg">
+              Sign in
             </button>
           )}
         </div>
       </aside>
 
-      {/* Mobile top bar with hamburger */}
-      <header className="md:hidden fixed top-0 left-0 right-0 z-[100] bg-gradient-to-b from-navy/90 to-transparent backdrop-blur-sm p-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-white">
-          <div className="w-10 h-10 rounded-full bg-gold/90 flex items-center justify-center text-navy font-bold">BT</div>
-          <div className="font-semibold">BT2 Horizon</div>
-        </div>
-        <div>
-          <button 
-            onClick={() => setMobileOpen(true)} 
-            className="p-2 bg-white/10 rounded min-h-[44px] min-w-[44px] flex items-center justify-center touch-manipulation active:bg-white/20"
-            aria-label="Open menu"
-          >
-            ☰
-          </button>
-        </div>
+      <header className="md:hidden fixed top-0 left-0 right-0 z-[100] bg-navy/90 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center justify-between">
+        <button type="button" onClick={() => goTo('home')} className="flex items-center gap-2 text-white">
+          <img src="/images/bt2_logo.png" alt="" className="w-9 h-9 rounded-lg" />
+          <span className="font-semibold">BT2 Horizon</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="touch-target p-2 bg-white/10 rounded-lg"
+          aria-label="Open menu"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
       </header>
 
-      {/* Mobile overlay nav */}
       {mobileOpen && (
         <>
-          {/* Backdrop */}
-          <div 
-            className="md:hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-          />
-          {/* Menu */}
-          <div className="md:hidden fixed inset-0 z-[201] bg-navy text-white p-6 overflow-y-auto">
+          <div className="md:hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <div className="md:hidden fixed inset-y-0 right-0 z-[201] w-[min(100%,320px)] bg-navy border-l border-white/10 text-white p-6 overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-gold/90 flex items-center justify-center text-navy font-bold">BT</div>
-                <div className="font-semibold">BT2</div>
-              </div>
-              <button 
-                onClick={() => setMobileOpen(false)} 
-                className="text-white/80 min-h-[44px] min-w-[44px] flex items-center justify-center text-xl touch-manipulation active:text-white"
-                aria-label="Close menu"
-              >
-                ✕
-              </button>
+              <span className="font-semibold">Menu</span>
+              <button type="button" onClick={() => setMobileOpen(false)} className="touch-target p-2" aria-label="Close menu">✕</button>
             </div>
-
-          <nav>
-            <ul className="flex flex-col gap-2 text-lg">
-              <li>
-                <button 
-                  onClick={() => setMobileOpen(false)} 
-                  className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                >
-                  Home
+            <nav className="flex flex-col gap-1">
+              {NAV_ITEMS.map((item) => (
+                <button key={item.id} type="button" onClick={() => goTo(item.id)} className="text-left py-3 px-2 rounded-lg active:bg-white/10 min-h-[44px]">
+                  {item.label}
                 </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => setMobileOpen(false)} 
-                  className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                >
-                  Packages
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => setMobileOpen(false)} 
-                  className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                >
-                  Deals
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => setMobileOpen(false)} 
-                  className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                >
-                  Services
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => setMobileOpen(false)} 
-                  className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                >
-                  Testimonials
-                </button>
-              </li>
+              ))}
               {user && (
                 <>
-                  <li className="mt-4 pt-4 border-t border-white/20">
-                    <button
-                      onClick={() => { setMobileOpen(false); onSavedFormsClick() }}
-                      className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                    >
-                      📋 My Saved Forms
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={() => { setMobileOpen(false); onMyRequestsClick() }}
-                      className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                    >
-                      📝 My Requests
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={() => { setMobileOpen(false); onBankDetailsClick() }}
-                      className="w-full text-left py-3 px-2 rounded-lg active:bg-white/10 touch-manipulation min-h-[44px]"
-                    >
-                      🏦 Bank Details
-                    </button>
-                  </li>
+                  <button type="button" onClick={() => { setMobileOpen(false); onSavedFormsClick() }} className="text-left py-3 px-2 rounded-lg border-t border-white/10 mt-4 pt-4">
+                    My Saved Forms
+                  </button>
+                  <button type="button" onClick={() => { setMobileOpen(false); onMyRequestsClick() }} className="text-left py-3 px-2 rounded-lg">
+                    My Requests
+                  </button>
+                  <button type="button" onClick={() => { setMobileOpen(false); onBankDetailsClick() }} className="text-left py-3 px-2 rounded-lg">
+                    Bank Details
+                  </button>
                 </>
               )}
-            </ul>
-          </nav>
-
-          <div className="mt-8">
-            {user ? (
-              <>
-                <div className="mb-3 p-3 bg-white/10 rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 flex-1">
-                      <div className="text-sm font-semibold">{user.name || user.email}</div>
-                      {isAdmin && (
-                        <button
-                          onClick={() => { 
-                            setMobileOpen(false)
-                            // Store frontend URL so logout can redirect back
-                            localStorage.setItem('frontend_url', window.location.origin)
-                            window.location.href = `${API_BASE}/admin.html`
-                          }}
-                          className="text-xs px-2 py-1 rounded bg-gold/20 hover:bg-gold/30 text-gold font-semibold transition-colors"
-                          title="Go to Admin Dashboard"
-                        >
-                          Dashboard
-                        </button>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <span className="text-lg">🔔</span>
-                      {unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                          {unreadCount > 9 ? '9+' : unreadCount}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {isAdmin && <div className="text-xs text-gold mt-1">Admin</div>}
-                </div>
-                <button
-                  onClick={() => { setMobileOpen(false); logout() }}
-                  className="w-full text-sm px-3 py-3 rounded bg-white/10 text-white active:bg-white/20 touch-manipulation min-h-[44px]"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => { setMobileOpen(false); onLoginClick() }}
-                className="w-full bg-white/10 text-white px-4 py-3 rounded active:bg-white/20 touch-manipulation min-h-[44px]"
-              >
-                Login
+            </nav>
+            <div className="mt-8 space-y-3">
+              <button type="button" onClick={() => { setMobileOpen(false); onPrimaryClick() }} className="w-full bg-teal text-navy font-semibold py-3 rounded-lg">
+                Book Now
               </button>
-            )}
+              {user ? (
+                <>
+                  <button type="button" onClick={openChat} className="w-full py-3 rounded-lg bg-white/10">
+                    Live Chat {unreadCount > 0 ? `(${unreadCount})` : ''}
+                  </button>
+                  {isAdmin && (
+                    <button type="button" onClick={goToAdmin} className="w-full py-2 text-gold text-sm">
+                      Admin dashboard
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { setMobileOpen(false); logout() }} className="w-full py-3 rounded-lg bg-white/5">
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => { setMobileOpen(false); onLoginClick() }} className="w-full py-3 rounded-lg bg-white/10">
+                  Sign in
+                </button>
+              )}
+            </div>
           </div>
-        </div>
         </>
       )}
     </>

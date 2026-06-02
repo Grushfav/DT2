@@ -1,34 +1,41 @@
 import React from 'react'
+import { scrollToSection } from '../utils/scrollToSection'
 
 export default function Footer() {
   return (
-    <footer className="bg-navy text-white py-10 mt-12">
-      <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+    <footer className="bg-navy text-white py-10 mt-12 border-t border-white/10">
+      <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
         <div>
-          <div className="font-semibold text-lg">BT2 Horizon</div>
-          <div className="mt-2 text-sm">Proudly Jamaican. Globally Connected.</div>
+          <div className="font-serif text-lg font-semibold">BT2 Horizon</div>
+          <p className="mt-2 text-sm text-white/70">Proudly Jamaican. Globally connected.</p>
         </div>
         <div>
-          <div className="font-semibold">Quick Links</div>
-          <div className="mt-2 text-sm flex flex-col gap-1">
-            <a href="#" className="text-white/80 hover:text-teal transition-colors">Packages</a>
-            <a href="#" className="text-white/80 hover:text-teal transition-colors">Services</a>
-            <a href="#" className="text-white/80 hover:text-teal transition-colors">Contact</a>
+          <div className="font-semibold text-sm uppercase tracking-wide text-white/50">Explore</div>
+          <div className="mt-3 text-sm flex flex-col gap-2">
+            <button type="button" onClick={() => scrollToSection('packages')} className="text-left text-white/80 hover:text-teal transition-colors">
+              Packages
+            </button>
+            <button type="button" onClick={() => scrollToSection('services')} className="text-left text-white/80 hover:text-teal transition-colors">
+              Services
+            </button>
+            <button type="button" onClick={() => scrollToSection('deals')} className="text-left text-white/80 hover:text-teal transition-colors">
+              Deals &amp; calendar
+            </button>
             <button
-              onClick={() => {
-                const event = new CustomEvent('openTestimonialModal')
-                window.dispatchEvent(event)
-              }}
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('openTestimonialModal'))}
               className="text-left text-white/80 hover:text-teal transition-colors"
             >
-              Share Your Experience
+              Share your experience
             </button>
           </div>
         </div>
         <div>
-          <div className="font-semibold">Contact</div>
-          <div className="mt-2 text-sm">Phone: <a className="underline" href="tel:+1234567890">Contact Us</a></div>
-          <div className="mt-4 text-xs text-white/70">© {new Date().getFullYear()} BT2. Privacy Policy</div>
+          <div className="font-semibold text-sm uppercase tracking-wide text-white/50">Contact</div>
+          <p className="mt-3 text-sm text-white/80">
+            <a className="hover:text-teal transition-colors" href="mailto:info@bt2horizon.com">info@bt2horizon.com</a>
+          </p>
+          <p className="mt-2 text-xs text-white/50">© {new Date().getFullYear()} BT2 Horizon. All rights reserved.</p>
         </div>
       </div>
     </footer>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
+import { API_BASE } from '../config/api'
 
 export default function LoginModal({ open, onClose }) {
   const [isLogin, setIsLogin] = useState(true)
@@ -30,21 +31,11 @@ export default function LoginModal({ open, onClose }) {
       // Check if user is admin before closing modal
       const userIsAdmin = result.user && result.user.role === 'admin'
       
-      console.log('Login result:', { 
-        success: result.success, 
-        user: result.user, 
-        userRole: result.user?.role,
-        userIsAdmin, 
-        isLogin 
-      })
-      
-      // If admin user logged in, redirect to admin dashboard immediately
       if (isLogin && userIsAdmin) {
-        console.log('Admin detected - redirecting to dashboard...')
         onClose()
-        // Use setTimeout to allow modal to close first
+        localStorage.setItem('frontend_url', window.location.origin)
         setTimeout(() => {
-          window.location.href = '/admin.html'
+          window.location.href = `${API_BASE}/admin.html`
         }, 300)
         setLoading(false)
         return

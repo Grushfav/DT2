@@ -1959,13 +1959,21 @@ app.post('/api/bank-details', requireAdmin, async (req, res) => {
   }
 })
 
-// Serve admin.html
+// Serve admin panel assets
 app.get('/admin.html', (req, res) => {
   const adminHtmlPath = path.join(__dirname, 'admin.html')
   if (fs.existsSync(adminHtmlPath)) {
     res.sendFile(adminHtmlPath)
   } else {
     res.status(404).json({ error: 'Admin page not found' })
+  }
+})
+app.get('/admin.css', (req, res) => {
+  const cssPath = path.join(__dirname, 'admin.css')
+  if (fs.existsSync(cssPath)) {
+    res.type('text/css').sendFile(cssPath)
+  } else {
+    res.status(404).send('/* admin.css not found */')
   }
 })
 

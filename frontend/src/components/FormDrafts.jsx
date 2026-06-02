@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiFetch } from '../config/api'
 
 export default function FormDrafts({ onResumeDraft, onClose }) {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
   const [drafts, setDrafts] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all') // all, draft, submitted
@@ -19,15 +18,12 @@ export default function FormDrafts({ onResumeDraft, onClose }) {
   const fetchDrafts = async () => {
     try {
       setLoading(true)
-      const token = localStorage.getItem('token')
       const params = new URLSearchParams()
       if (user?.id) params.append('userId', user.id)
       if (filter !== 'all') params.append('status', filter)
 
-      const response = await fetch(`${API_BASE}/api/form-drafts?${params}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/api/form-drafts?${params}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (response.ok) {
         const data = await response.json()
@@ -44,12 +40,9 @@ export default function FormDrafts({ onResumeDraft, onClose }) {
     if (!confirm('Delete this saved form?')) return
     
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${API_BASE}/api/form-drafts/${draftId}`, {
+      const response = await apiFetch(`/api/form-drafts/${draftId}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       
       if (response.ok) {

@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { useToast } from '../contexts/ToastContext'
+import { apiFetch } from '../config/api'
 
 export default function TestimonialModal({ open, onClose }) {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
+  const { showToast } = useToast()
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -28,25 +29,21 @@ export default function TestimonialModal({ open, onClose }) {
     e.preventDefault()
     
     if (!formData.name.trim() || !formData.text.trim()) {
-      alert('Please fill in your name and testimonial text')
+      showToast('Please fill in your name and testimonial', 'error')
       return
     }
 
     if (formData.text.length < 20) {
-      alert('Please write at least 20 characters for your testimonial')
+      showToast('Please write at least 20 characters', 'error')
       return
     }
 
     setSubmitting(true)
 
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${API_BASE}/api/testimonials`, {
+      const response = await apiFetch('/api/testimonials', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token && { 'Authorization': `Bearer ${token}` })
-        },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: JSON.stringify({
           ...formData,
           userId: user?.id || null
@@ -54,6 +51,7 @@ export default function TestimonialModal({ open, onClose }) {
       })
 
       if (response.ok) {
+        showToast('Thank you! Your testimonial was submitted for review.')
         setSubmitted(true)
         setFormData({
           name: user?.name || '',
@@ -67,12 +65,12 @@ export default function TestimonialModal({ open, onClose }) {
           onClose()
         }, 2000)
       } else {
-        const error = await response.json()
-        alert(error.error || 'Failed to submit testimonial')
+        const error = await response.json().catch(() => ({}))
+        showToast(error.error || 'Failed to submit testimonial', 'error')
       }
     } catch (error) {
       console.error('Submit testimonial error:', error)
-      alert('Network error. Please try again.')
+      showToast('Network error. Please try again.', 'error')
     } finally {
       setSubmitting(false)
     }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiUrl } from '../config/api'
 
 const FALLBACK = [
   { country: 'Jamaica', city: 'Montego Bay', price: '$399' },
@@ -16,7 +16,7 @@ export default function FlyList() {
     let mounted = true
     setLoading(true)
     
-    fetch(`${API_BASE}/api/affordable-destinations`)
+    fetch(apiUrl('/api/affordable-destinations'))
       .then(r => {
         if (!r.ok) throw new Error('Network error')
         return r.json()
@@ -43,9 +43,9 @@ export default function FlyList() {
   return (
     <div>
       {/* Desktop vertical list */}
-      <div className="hidden md:flex fixed right-0 top-1/3 flex-col gap-3 p-3 z-50">
+      <div className="hidden md:flex fixed right-0 top-1/3 flex-col gap-3 p-3 z-40 pointer-events-none">
         {list.map((item) => (
-          <div key={item.id ?? `${item.country}-${item.city}`} className="bg-white/5 backdrop-blur px-4 py-3 rounded-l-full flex items-center gap-4 shadow">
+          <div key={item.id ?? `${item.country}-${item.city}`} className="pointer-events-auto bg-white/5 backdrop-blur px-4 py-3 rounded-l-full flex items-center gap-4 shadow border border-white/10">
             <div className="text-sm font-semibold">{item.country}</div>
             <div className="text-xs text-muted">{item.city}</div>
             <div className="ml-4 text-sm bg-gold/10 text-gold px-2 py-1 rounded">{item.price}</div>
@@ -54,10 +54,10 @@ export default function FlyList() {
       </div>
 
       {/* Mobile horizontal scroller */}
-      <div className="md:hidden fixed bottom-4 left-0 right-0 z-50 px-4">
+      <div className="md:hidden fixed bottom-24 left-0 right-0 z-40 px-4 pointer-events-none">
         <div className="flex gap-3 overflow-x-auto">
           {list.map((item) => (
-            <div key={item.id ?? `${item.country}-${item.city}`} className="min-w-[180px] bg-white/5 p-3 rounded-xl">
+            <div key={item.id ?? `${item.country}-${item.city}`} className="pointer-events-auto min-w-[180px] bg-white/5 backdrop-blur p-3 rounded-xl border border-white/10">
               <div className="font-semibold text-sm">{item.country}</div>
               <div className="text-xs text-muted">{item.city}</div>
               <div className="mt-2 text-sm bg-gold/10 text-gold px-2 py-1 rounded inline-block">{item.price}</div>

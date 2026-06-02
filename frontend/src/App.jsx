@@ -71,7 +71,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className="font-ui text-slate-800 bg-white">
+    <div className="font-ui text-slate-100 min-h-screen">
       <Nav 
         onPrimaryClick={() => setModalOpen(true)} 
         onLoginClick={() => setLoginModalOpen(true)}
@@ -80,30 +80,44 @@ export default function App() {
         onBankDetailsClick={() => setBankDetailsOpen(true)}
       />
       <main className="md:pl-72 pt-16 md:pt-0">
-        <Hero onPrimaryClick={() => setModalOpen(true)} />
+        <div id="home">
+          <Hero
+            onPrimaryClick={() => setModalOpen(true)}
+            onBrowsePackages={() => {
+              document.getElementById('packages')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+        </div>
         <TrustBar />
-        <Services 
-          onPassportClick={() => setPassportFormOpen(true)} 
-          onBookingClick={() => setModalOpen(true)}
-          onVisaClick={() => setVisaSelectionOpen(true)}
-        />
-        <Packages 
-          onViewDetails={(pkg) => { 
-            setSelectedPackageForDetails(pkg)
-            setPackageDetailsOpen(true)
-          }} 
-          onRequest={(pkg) => {
-            setSelectedPackage(pkg)
-            setModalOpen(true)
-          }}
-        />
-        <TravelPulse />
-      
-        <TravelBuddy />
-        
+        <div id="services">
+          <Services 
+            onPassportClick={() => setPassportFormOpen(true)} 
+            onBookingClick={() => setModalOpen(true)}
+            onVisaClick={() => setVisaSelectionOpen(true)}
+          />
+        </div>
+        <div id="packages">
+          <Packages 
+            onViewDetails={(pkg) => { 
+              setSelectedPackageForDetails(pkg)
+              setPackageDetailsOpen(true)
+            }} 
+            onRequest={(pkg) => {
+              setSelectedPackage(pkg)
+              setModalOpen(true)
+            }}
+          />
+        </div>
+        <div id="deals">
+          <TravelPulse />
+        </div>
+        <div id="travel-buddy">
+          <TravelBuddy />
+        </div>
         <About />
-
-        <Testimonials />
+        <div id="testimonials">
+          <Testimonials />
+        </div>
       </main>
 
       <LeadModal 

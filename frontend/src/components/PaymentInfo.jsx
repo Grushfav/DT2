@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { useToast } from '../contexts/ToastContext'
+import { apiFetch } from '../config/api'
 
 export default function PaymentInfo({ requestId, onClose }) {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
+  const { showToast } = useToast()
   const [request, setRequest] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -18,11 +19,8 @@ export default function PaymentInfo({ requestId, onClose }) {
   const fetchRequest = async () => {
     try {
       setLoading(true)
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${API_BASE}/api/requests/${requestId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await apiFetch(`/api/requests/${requestId}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       
       if (response.ok) {
@@ -40,24 +38,20 @@ export default function PaymentInfo({ requestId, onClose }) {
     if (!confirm('Have you made the payment? This will notify the admin.')) return
     
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`${API_BASE}/api/requests/${requestId}/payment-received`, {
+      const response = await apiFetch(`/api/requests/${requestId}/payment-received`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       
       if (response.ok) {
         await fetchRequest()
-        alert('✅ Payment notification sent to admin. They will confirm once verified.')
+        showToast('Payment notification sent. Admin will confirm once verified.')
       } else {
-        alert('Failed to update payment status')
+        showToast('Failed to update payment status', 'error')
       }
     } catch (error) {
       console.error('Payment update error:', error)
-      alert('Network error')
+      showToast('Network error', 'error')
     }
   }
 

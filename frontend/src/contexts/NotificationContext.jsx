@@ -3,7 +3,7 @@ import { useAuth } from './AuthContext'
 
 const NotificationContext = createContext(null)
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiUrl } from '../config/api'
 
 export function NotificationProvider({ children }) {
   const { user } = useAuth()
@@ -23,7 +23,7 @@ export function NotificationProvider({ children }) {
         const sessionId = localStorage.getItem('chat_session_id')
         if (!sessionId) return
 
-        const response = await fetch(`${API_BASE}/api/chat/messages?sessionId=${sessionId}`)
+        const response = await fetch(apiUrl(`/api/chat/messages?sessionId=${encodeURIComponent(sessionId)}`))
         if (response.ok) {
           const messages = await response.json()
           // Count unread admin messages (messages that are from admin and not read)
@@ -47,7 +47,7 @@ export function NotificationProvider({ children }) {
     const sessionId = localStorage.getItem('chat_session_id')
     if (sessionId) {
       try {
-        await fetch(`${API_BASE}/api/chat/mark-read`, {
+        await fetch(apiUrl('/api/chat/mark-read'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sessionId })

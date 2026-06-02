@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
+import { apiUrl, apiFetch } from '../config/api'
 
 const FALLBACK = [
   { id: 1, code: 'BT2-GRE-01', title: 'Greek Islands Escape', nights: 7, price: '$1,099', img: '/assets/santorini.jpg' },
@@ -7,8 +9,6 @@ const FALLBACK = [
   { id: 3, code: 'BT2-CRB-03', title: 'Caribbean Getaway', nights: 5, price: '$1,299', img: '/assets/caribbean.jpg' },
   { id: 4, code: 'BT2-NYC-04', title: 'NYC Weekend', nights: 3, price: '$699', img: '/assets/nyc.jpg' }
 ]
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
 
 // Format inclusions for display
 function formatInclusions(inclusions) {
@@ -35,19 +35,16 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
   const [items, setItems] = useState(FALLBACK)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [toast, setToast] = useState(null)
+  const { showToast } = useToast()
 
   const handleRequest = async (pkg) => {
     // If user is logged in, auto-submit request
     if (user && token) {
       try {
         const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.name || user.email
-        const response = await fetch(`${API_BASE}/api/leads`, {
+        const response = await apiFetch('/api/leads', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
+          headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify({
             name: userName,
             phone: user.phone || '',
@@ -59,17 +56,14 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
         })
 
         if (response.ok) {
-          setToast({ type: 'success', message: `✅ Request submitted for ${pkg.code}! Admin will review it soon.` })
-          setTimeout(() => setToast(null), 4000)
+          showToast(`Request submitted for ${pkg.code}. We'll be in touch soon.`)
         } else {
-          const errorData = await response.json()
-          setToast({ type: 'error', message: errorData.error || 'Failed to submit request' })
-          setTimeout(() => setToast(null), 4000)
+          const errorData = await response.json().catch(() => ({}))
+          showToast(errorData.error || 'Failed to submit request', 'error')
         }
       } catch (error) {
         console.error('Request submission error:', error)
-        setToast({ type: 'error', message: 'Network error. Please try again.' })
-        setTimeout(() => setToast(null), 4000)
+        showToast('Network error. Please try again.', 'error')
       }
     } else {
       // If not logged in, open the form modal
@@ -80,7 +74,7 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
   useEffect(() => {
     let mounted = true
     setLoading(true)
-    fetch(`${API_BASE}/api/packages`)
+    fetch(apiUrl('/api/packages'))
       .then(r => {
         if (!r.ok) throw new Error('Network error')
         return r.json()
@@ -93,8 +87,7 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
       .catch(err => {
         console.warn('Packages fetch failed, using fallback', err)
         setError('Could not load packages')
-        setToast({ type: 'error', message: 'Unable to load packages. Showing local fallback.' })
-        setTimeout(() => setToast(null), 4000)
+        showToast('Showing sample packages — live feed unavailable.', 'error')
       })
       .finally(() => mounted && setLoading(false))
 
@@ -104,13 +97,6 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
   return (
     <section className="py-16">
       <div className="max-w-6xl mx-auto px-6">
-        {/* Toast */}
-        {toast && (
-          <div className={`fixed right-6 top-20 z-50 px-4 py-2 rounded shadow ${toast.type === 'error' ? 'bg-red-600 text-white' : 'bg-teal text-navy'}`}>
-            {toast.message}
-          </div>
-        )}
-
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-2xl font-semibold">Featured Packages</h3>
           {loading && <div className="text-sm text-muted">Loading…</div>}
@@ -129,7 +115,6 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
                 item={item} 
                 onView={() => onViewDetails(item)} 
                 onRequest={(pkg) => handleRequest(pkg)}
-                setToast={setToast}
                 user={user}
                 token={token}
               />
@@ -141,7 +126,7 @@ export default function Packages({ onViewDetails = () => {}, onRequest = () => {
   )
 }
 
-function Card({ item, onView = () => {}, onRequest = () => {}, setToast = () => {}, user = null, token = null }) {
+function Card({ item, onView = () => {}, onRequest = () => {}, user = null }) {
   if (!item) return <div className="rounded-xl bg-white shadow p-6">No package</div>
 
   // Get images array (support both new images array and legacy img field)
@@ -149,7 +134,7 @@ function Card({ item, onView = () => {}, onRequest = () => {}, setToast = () => 
     ? item.images 
     : (item.img ? [item.img] : [])
   const [currentImageIndex, setCurrentImageIndex] = React.useState(0)
-  const currentImage = images[currentImageIndex] || images[0] || '/assets/placeholder.jpg'
+  const currentImage = images[currentImageIndex] || images[0] || '/images/main.jpg'
 
   return (
     <div className="group relative rounded-xl overflow-hidden bg-white shadow-lg hover:shadow-xl transition-all duration-300">
@@ -218,10 +203,11 @@ function Card({ item, onView = () => {}, onRequest = () => {}, setToast = () => 
 function RequestButton({ onRequest, user }) {
   return (
     <button 
+      type="button"
       onClick={onRequest} 
-      className="bg-teal hover:bg-teal-dark active:bg-teal-dark text-white text-xs md:text-sm font-semibold px-4 py-2 md:px-6 md:py-2.5 rounded-md transition-colors min-h-[44px] touch-manipulation"
+      className="bg-teal hover:brightness-110 text-navy text-xs md:text-sm font-semibold px-4 py-2 md:px-6 md:py-2.5 rounded-md transition-colors touch-manipulation"
     >
-      {user ? 'Request' : 'Request'}
+      {user ? 'Quick request' : 'Request'}
     </button>
   )
 }

@@ -2,8 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { io } from 'socket.io-client'
 import { useAuth } from '../contexts/AuthContext'
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { API_BASE, apiUrl, getAuthToken } from '../config/api'
 
 // Generate stable session ID
 function getSessionId(user) {
@@ -30,6 +29,12 @@ export default function LiveChat() {
   const socketRef = useRef(null)
   const sessionIdRef = useRef(null)
 
+  useEffect(() => {
+    const open = () => setIsOpen(true)
+    window.addEventListener('openLiveChat', open)
+    return () => window.removeEventListener('openLiveChat', open)
+  }, [])
+
   // Initialize session ID
   useEffect(() => {
     sessionIdRef.current = getSessionId(user)
@@ -40,13 +45,13 @@ export default function LiveChat() {
     if (!sessionIdRef.current) return
     
     try {
-      const token = localStorage.getItem('auth_token')
+      const token = getAuthToken()
       const headers = { 'Content-Type': 'application/json' }
       if (token) {
         headers['Authorization'] = `Bearer ${token}`
       }
       
-      const response = await fetch(`${API_BASE}/api/chat/messages?sessionId=${sessionIdRef.current}`, { headers })
+      const response = await fetch(apiUrl(`/api/chat/messages?sessionId=${encodeURIComponent(sessionIdRef.current)}`), { headers })
       if (response.ok) {
         const data = await response.json()
         setMessages(data || [])
@@ -105,13 +110,13 @@ export default function LiveChat() {
     setLoading(true)
 
     try {
-      const token = localStorage.getItem('auth_token')
+      const token = getAuthToken()
       const headers = { 'Content-Type': 'application/json' }
       if (token) {
         headers['Authorization'] = `Bearer ${token}`
       }
 
-      const response = await fetch(`${API_BASE}/api/chat/messages`, {
+      const response = await fetch(apiUrl('/api/chat/messages'), {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -141,7 +146,7 @@ export default function LiveChat() {
     return (
       <motion.button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 md:bottom-6 md:right-6 z-[110] bg-teal text-white w-16 h-16 md:w-14 md:h-14 rounded-full shadow-2xl flex items-center justify-center hover:bg-teal-dark active:bg-teal-dark transition-colors touch-manipulation ring-4 ring-teal/40 md:ring-2 md:ring-teal/20 border-2 border-white/20"
+        className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[110] bg-teal text-navy w-14 h-14 md:w-14 md:h-14 rounded-full shadow-2xl flex items-center justify-center hover:brightness-110 transition-colors touch-manipulation ring-2 ring-teal/30 border border-white/20"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         animate={{ 
@@ -177,7 +182,7 @@ export default function LiveChat() {
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-[110] w-[calc(100vw-2rem)] md:w-96 h-[calc(100vh-8rem)] md:h-[600px] max-h-[calc(100vh-3rem)] bg-white rounded-xl shadow-2xl flex flex-col"
+        className="chat-panel-light fixed bottom-4 right-4 md:bottom-6 md:right-6 z-[110] w-[calc(100vw-2rem)] md:w-96 h-[calc(100vh-8rem)] md:h-[600px] max-h-[calc(100vh-3rem)] bg-white rounded-xl shadow-2xl flex flex-col text-slate-800"
         initial={{ opacity: 0, scale: 0.8, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.8, y: 20 }}

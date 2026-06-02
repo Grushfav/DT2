@@ -3,880 +3,185 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>BT2 Admin Dashboard</title>
-    <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-        background: linear-gradient(135deg, #051023 0%, #071327 100%);
-        color: #e6eef6;
-        padding: 0;
-        min-height: 100vh;
-      }
-      
-      /* Header */
-      .header {
-        background: rgba(15, 183, 164, 0.1);
-        border-bottom: 1px solid rgba(15, 183, 164, 0.2);
-        padding: 20px;
-        margin-bottom: 24px;
-        backdrop-filter: blur(10px);
-      }
-      .header h1 {
-        font-size: 28px;
-        font-weight: 700;
-        color: #0FB7A4;
-        margin-bottom: 8px;
-      }
-      .header p {
-        color: #94a3b8;
-        font-size: 14px;
-      }
-      
-      /* Container */
-      .container {
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 0 20px 40px;
-      }
-      
-      /* Config Card */
-      .config-card {
-        background: rgba(15, 183, 164, 0.05);
-        border: 1px solid rgba(15, 183, 164, 0.2);
-        padding: 16px;
-        border-radius: 12px;
-        margin-bottom: 24px;
-      }
-      .config-card label {
-        display: block;
-        font-weight: 600;
-        color: #0FB7A4;
-        margin-bottom: 6px;
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-      .config-card .muted {
-        color: #64748b;
-        font-size: 11px;
-        margin-top: 4px;
-      }
-      
-      /* Cards */
-      .card {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 20px;
-        transition: all 0.3s ease;
-      }
-      .card:hover {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(15, 183, 164, 0.3);
-      }
-      .card h3 {
-        font-size: 18px;
-        font-weight: 600;
-        color: #e6eef6;
-        margin-bottom: 16px;
-        padding-bottom: 12px;
-        border-bottom: 2px solid rgba(15, 183, 164, 0.3);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .card h3::before {
-        content: '';
-        width: 4px;
-        height: 20px;
-        background: #0FB7A4;
-        border-radius: 2px;
-      }
-      
-      /* Form Elements */
-      label {
-        display: block;
-        font-weight: 500;
-        color: #cfe6ff;
-        margin-bottom: 6px;
-        font-size: 13px;
-      }
-      input, textarea, select {
-        width: 100%;
-        padding: 10px 12px;
-        margin-top: 6px;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.05);
-        color: #e6eef6;
-        font-size: 14px;
-        transition: all 0.2s;
-      }
-      input:focus, textarea:focus, select:focus {
-        outline: none;
-        border-color: #0FB7A4;
-        background: rgba(255, 255, 255, 0.08);
-        box-shadow: 0 0 0 3px rgba(15, 183, 164, 0.1);
-      }
-      input::placeholder, textarea::placeholder {
-        color: #64748b;
-      }
-      
-      /* Buttons */
-      button {
-        padding: 10px 18px;
-        border-radius: 8px;
-        border: none;
-        background: #0FB7A4;
-        color: #051025;
-        cursor: pointer;
-        font-weight: 600;
-        font-size: 13px;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      button:hover {
-        background: #0da693;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(15, 183, 164, 0.3);
-      }
-      button:active {
-        transform: translateY(0);
-      }
-      button:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-        transform: none;
-      }
-      .btn-secondary {
-        background: rgba(255, 255, 255, 0.1);
-        color: #e6eef6;
-      }
-      .btn-secondary:hover {
-        background: rgba(255, 255, 255, 0.15);
-      }
-      .btn-danger {
-        background: #ef4444;
-        color: white;
-      }
-      .btn-danger:hover {
-        background: #dc2626;
-      }
-      
-      /* Row Layout */
-      .row {
-        display: flex;
-        gap: 12px;
-        margin-bottom: 12px;
-      }
-      .row > * {
-        flex: 1;
-      }
-      
-      /* List Items */
-      .list-item {
-        padding: 12px;
-        border-radius: 8px;
-        margin-top: 8px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        transition: all 0.2s;
-        cursor: pointer;
-      }
-      .list-item:hover {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(15, 183, 164, 0.3);
-        transform: translateX(4px);
-      }
-      .list-item.selected {
-        background: rgba(15, 183, 164, 0.15);
-        border-color: #0FB7A4;
-      }
-      
-      /* Empty States */
-      .empty-state {
-        text-align: center;
-        padding: 40px 20px;
-        color: #64748b;
-      }
-      .empty-state-icon {
-        font-size: 48px;
-        margin-bottom: 12px;
-        opacity: 0.5;
-      }
-      .empty-state h4 {
-        color: #94a3b8;
-        margin-bottom: 8px;
-        font-size: 16px;
-      }
-      .empty-state p {
-        font-size: 13px;
-        color: #64748b;
-        line-height: 1.6;
-      }
-      
-      /* Status Badges */
-      .status-badge {
-        display: inline-block;
-        padding: 4px 10px;
-        border-radius: 12px;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-      .status-pending { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
-      .status-in_progress { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
-      .status-on_hold { background: rgba(249, 115, 22, 0.2); color: #f97316; }
-      .status-completed { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-      
-      /* Stats Grid */
-      .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
-        margin-bottom: 24px;
-      }
-      .stat-card {
-        background: rgba(15, 183, 164, 0.08);
-        border: 1px solid rgba(15, 183, 164, 0.2);
-        padding: 20px;
-        border-radius: 12px;
-        text-align: center;
-      }
-      .stat-card .number {
-        font-size: 32px;
-        font-weight: 700;
-        color: #0FB7A4;
-        margin-bottom: 4px;
-      }
-      .stat-card .label {
-        font-size: 12px;
-        color: #94a3b8;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-      
-      /* Collapsible Sections */
-      .section-toggle {
-        cursor: pointer;
-        user-select: none;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .section-toggle::after {
-        content: '▼';
-        font-size: 12px;
-        transition: transform 0.3s;
-        color: #0FB7A4;
-      }
-      .section-toggle.collapsed::after {
-        transform: rotate(-90deg);
-      }
-      .section-content {
-        overflow: hidden;
-        transition: max-height 0.3s ease, padding 0.3s ease;
-        max-height: 5000px;
-      }
-      .section-content.collapsed {
-        max-height: 0;
-        padding-top: 0;
-        padding-bottom: 0;
-        overflow: hidden;
-      }
-      
-      /* Loading Spinner */
-      .spinner {
-        display: inline-block;
-        width: 16px;
-        height: 16px;
-        border: 2px solid rgba(15, 183, 164, 0.3);
-        border-top-color: #0FB7A4;
-        border-radius: 50%;
-        animation: spin 0.6s linear infinite;
-      }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
-      
-      /* Scrollbar */
-      ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: rgba(15, 183, 164, 0.3);
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: rgba(15, 183, 164, 0.5);
-      }
-      
-      /* Muted Text */
-      .muted {
-        color: #64748b;
-        font-size: 12px;
-      }
-      
-      /* Image Previews */
-      .image-preview {
-        display: inline-block;
-        position: relative;
-        margin: 8px 8px 0 0;
-      }
-      .image-preview img {
-        width: 80px;
-        height: 80px;
-        object-fit: cover;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-      }
-      
-      /* Button Groups */
-      .btn-group {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-top: 12px;
-      }
-      .toolbar {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        align-items: center;
-        margin-top: 12px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        padding: 10px;
-        border-radius: 10px;
-      }
-      .status-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.2px;
-      }
-      .pill-pending { background: rgba(234,179,8,0.15); color: #facc15; }
-      .pill-approved { background: rgba(34,197,94,0.15); color: #4ade80; }
-      .pill-rejected { background: rgba(239,68,68,0.15); color: #f87171; }
-      .pill-info { background: rgba(59,130,246,0.15); color: #93c5fd; }
-
-      /* Table Styles */
-      .users-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 12px;
-      }
-      .users-table thead {
-        background: rgba(15, 183, 164, 0.1);
-        border-bottom: 2px solid rgba(15, 183, 164, 0.3);
-      }
-      .users-table th {
-        padding: 12px;
-        text-align: left;
-        font-size: 12px;
-        font-weight: 700;
-        color: #0FB7A4;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-      }
-      .users-table td {
-        padding: 12px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        color: #e6eef6;
-        font-size: 13px;
-      }
-      .users-table tbody tr {
-        transition: background 0.2s;
-      }
-      .users-table tbody tr:hover {
-        background: rgba(15, 183, 164, 0.05);
-      }
-      .users-table tbody tr.selected {
-        background: rgba(15, 183, 164, 0.15);
-      }
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 4px 10px;
-        border-radius: 12px;
-        font-size: 11px;
-        font-weight: 600;
-      }
-      .badge-admin { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
-      .badge-user { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
-      .badge-pending { background: rgba(234, 179, 8, 0.2); color: #facc15; }
-      .badge-active { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-      .badge-none { background: rgba(100, 116, 139, 0.2); color: #64748b; }
-
-      /* Tab Navigation - Modern Design */
-      .tab-nav {
-        display: flex;
-        gap: 4px;
-        background: rgba(255, 255, 255, 0.03);
-        border-radius: 12px;
-        padding: 6px;
-        margin-bottom: 24px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(10px);
-      }
-      .tab-button {
-        flex: 1;
-        padding: 14px 24px;
-        background: transparent;
-        border: none;
-        border-radius: 8px;
-        color: rgba(255, 255, 255, 0.65);
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
-        overflow: hidden;
-        white-space: nowrap;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-      }
-      .tab-button::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: linear-gradient(135deg, rgba(15, 183, 164, 0.1) 0%, rgba(15, 183, 164, 0.05) 100%);
-        opacity: 0;
-        transition: opacity 0.3s ease;
-        border-radius: 8px;
-      }
-      .tab-button:hover {
-        color: rgba(255, 255, 255, 0.9);
-        transform: translateY(-1px);
-      }
-      .tab-button:hover::before {
-        opacity: 1;
-      }
-      .tab-button.active {
-        color: #0FB7A4;
-        background: linear-gradient(135deg, rgba(15, 183, 164, 0.2) 0%, rgba(15, 183, 164, 0.15) 100%);
-        box-shadow: 0 4px 12px rgba(15, 183, 164, 0.2), 
-                    0 0 0 1px rgba(15, 183, 164, 0.3),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        transform: translateY(0);
-      }
-      .tab-button.active::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 40%;
-        height: 3px;
-        background: linear-gradient(90deg, transparent, #0FB7A4, transparent);
-        border-radius: 2px 2px 0 0;
-        animation: slideIn 0.3s ease;
-      }
-      @keyframes slideIn {
-        from {
-          width: 0;
-          opacity: 0;
-        }
-        to {
-          width: 40%;
-          opacity: 1;
-        }
-      }
-      .tab-content {
-        display: none;
-        animation: fadeIn 0.3s ease;
-      }
-      .tab-content.active {
-        display: block;
-      }
-      @keyframes fadeIn {
-        from {
-          opacity: 0;
-          transform: translateY(8px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      /* Toasts */
-      .toast-container {
-        position: fixed;
-        right: 20px;
-        bottom: 20px;
-        z-index: 9999;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .toast {
-        min-width: 260px;
-        background: rgba(15, 183, 164, 0.12);
-        border: 1px solid rgba(15, 183, 164, 0.4);
-        color: #e6eef6;
-        padding: 12px 14px;
-        border-radius: 10px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        animation: fadein 0.2s ease, fadeout 0.2s ease 3.8s forwards;
-      }
-      .toast.error {
-        background: rgba(239,68,68,0.12);
-        border-color: rgba(239,68,68,0.5);
-      }
-      @keyframes fadein { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
-      @keyframes fadeout { to { opacity: 0; transform: translateY(6px);} }
-
-      /* Confirm modal */
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.55);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        z-index: 9998;
-      }
-      .modal {
-        background: #0b152b;
-        border: 1px solid rgba(255,255,255,0.08);
-        border-radius: 12px;
-        padding: 20px;
-        width: min(420px, 90vw);
-        box-shadow: 0 18px 40px rgba(0,0,0,0.35);
-      }
-      .modal h4 { margin-bottom: 10px; color: #0FB7A4; }
-      .modal p { margin-bottom: 16px; color: #cbd5e1; }
-
-      /* Layout */
-      .layout {
-        display: flex;
-        gap: 24px;
-        align-items: flex-start;
-      }
-      .admin-nav {
-        position: sticky;
-        top: 16px;
-        width: 240px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 16px;
-        box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-      }
-      .admin-nav h4 {
-        margin-bottom: 12px;
-        font-size: 16px;
-        color: #0FB7A4;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .nav-link {
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: rgba(255, 255, 255, 0.06);
-        color: #e6eef6;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        padding: 10px 12px;
-        border-radius: 10px;
-        margin-bottom: 8px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
-      }
-      .nav-link:hover {
-        background: rgba(15, 183, 164, 0.15);
-        border-color: rgba(15, 183, 164, 0.4);
-        transform: translateX(2px);
-      }
-      .nav-link .tag {
-        background: rgba(255,255,255,0.08);
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 11px;
-        color: #94a3b8;
-      }
-      .main-content {
-        flex: 1;
-        min-width: 0;
-      }
-      
-      /* Responsive */
-      @media (max-width: 768px) {
-        .row {
-          flex-direction: column;
-        }
-        .stats-grid {
-          grid-template-columns: 1fr;
-        }
-        .layout {
-          flex-direction: column;
-        }
-        .admin-nav {
-          position: relative;
-          width: 100%;
-        }
-      }
-
-      /* Chat Sidebar */
-      .chat-sidebar {
-        position: fixed;
-        right: 0;
-        top: 0;
-        height: 100vh;
-        width: 384px;
-        background: rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(10px);
-        border-left: 1px solid rgba(255, 255, 255, 0.1);
-        z-index: 1000;
-        display: flex;
-        flex-direction: column;
-        box-shadow: -4px 0 20px rgba(0,0,0,0.3);
-        transition: transform 0.3s ease;
-        transform: translateX(0);
-      }
-      .chat-sidebar.collapsed {
-        width: 384px;
-        transform: translateX(calc(100% - 64px));
-      }
-      .chat-sidebar-header {
-        background: rgba(15, 183, 164, 0.2);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .chat-sidebar-tabs {
-        display: flex;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      }
-      .chat-sidebar-tab {
-        flex: 1;
-        padding: 12px;
-        background: transparent;
-        border: none;
-        color: rgba(255, 255, 255, 0.7);
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 500;
-        transition: all 0.2s;
-        position: relative;
-      }
-      .chat-sidebar-tab.active {
-        background: rgba(15, 183, 164, 0.2);
-        color: #0FB7A4;
-        border-bottom: 2px solid #0FB7A4;
-      }
-      .chat-sidebar-content {
-        flex: 1;
-        overflow-y: auto;
-        padding: 16px;
-      }
-      .chat-conversation-item {
-        padding: 12px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 8px;
-        margin-bottom: 8px;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-      .chat-conversation-item:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(15, 183, 164, 0.3);
-      }
-      .chat-message {
-        padding: 8px 12px;
-        border-radius: 8px;
-        margin-bottom: 8px;
-        max-width: 80%;
-        word-wrap: break-word;
-      }
-      .chat-message.admin {
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: #e6eef6;
-      }
-       .chat-message.user {
-         background: #0FB7A4;
-         color: #051025;
-         margin-left: 0;
-       }
-      .chat-quick-replies {
-        padding: 12px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.05);
-      }
-      .quick-reply-btn {
-        font-size: 11px;
-        padding: 4px 8px;
-        margin: 4px 4px 4px 0;
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #e6eef6;
-        border-radius: 4px;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-      .quick-reply-btn:hover {
-        background: rgba(255, 255, 255, 0.2);
-      }
-      .chat-input-area {
-        padding: 16px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.05);
-      }
-      .chat-input-form {
-        display: flex;
-        gap: 8px;
-      }
-      .chat-input {
-        flex: 1;
-        padding: 8px 12px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.05);
-        color: #e6eef6;
-        border-radius: 8px;
-        font-size: 14px;
-      }
-      .chat-input::placeholder {
-        color: rgba(255, 255, 255, 0.4);
-      }
-      .chat-collapsed {
-        width: 64px;
-        padding: 16px 8px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-      .unread-badge {
-        position: absolute;
-        top: -4px;
-        right: -4px;
-        background: #ef4444;
-        color: white;
-        font-size: 10px;
-        font-weight: bold;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-    </style>
+    <title>Dashboard · BT2 Horizon</title>
+    <link rel="stylesheet" href="/admin.css" />
   </head>
-  <body>
-    <div class="header">
-      <div class="container" style="max-width: 1400px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <h1>🎯 BT2 Admin Dashboard</h1>
-          <p>Manage packages, requests, trips, and more</p>
+    <body>
+    <div class="admin-app">
+      <aside class="admin-rail" id="adminSidebar" aria-label="Main navigation">
+        <div class="rail-brand">
+          <div class="rail-brand-mark">
+            <div class="rail-logo" aria-hidden="true">B</div>
+            <div class="rail-brand-text">
+              <h1>Horizon</h1>
+              <span>BT2 Admin</span>
+            </div>
+          </div>
         </div>
-        <button onclick="handleLogout()" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(239, 68, 68, 0.3)'; this.style.borderColor='rgba(239, 68, 68, 0.6)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.2)'; this.style.borderColor='rgba(239, 68, 68, 0.4)'">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-          Logout
-        </button>
-      </div>
-    </div>
+        <nav class="rail-nav">
+          <button type="button" class="sidebar-link active" data-view="dashboard" onclick="showView('dashboard')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></span>
+            <span class="nav-label">Dashboard</span>
+          </button>
+          <div class="nav-group-label">Inbox</div>
+          <button type="button" class="sidebar-link" data-view="chat" onclick="showView('chat')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+            <span class="nav-label">Live Chat</span>
+            <span class="nav-badge" id="badgeChat">0</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="requests" onclick="showView('requests')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
+            <span class="nav-label">Requests</span>
+            <span class="nav-badge" id="badgeRequests">0</span>
+          </button>
+          <div class="nav-group-label">Content</div>
+          <button type="button" class="sidebar-link" data-view="packages" onclick="showView('packages')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+            <span class="nav-label">Packages</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="trips" onclick="showView('trips')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>
+            <span class="nav-label">Travel Buddy</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="calendar" onclick="showView('calendar')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+            <span class="nav-label">Calendar Deals</span>
+          </button>
+          <div class="nav-group-label">Marketing</div>
+          <button type="button" class="sidebar-link" data-view="crazy-deals" onclick="showView('crazy-deals')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
+            <span class="nav-label">Crazy Deals</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="destinations" onclick="showView('destinations')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span class="nav-label">Destinations</span>
+          </button>
+          <div class="nav-group-label">Community</div>
+          <button type="button" class="sidebar-link" data-view="testimonials" onclick="showView('testimonials')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+            <span class="nav-label">Testimonials</span>
+            <span class="nav-badge" id="badgeTestimonials">0</span>
+          </button>
+          <div class="nav-group-label">System</div>
+          <button type="button" class="sidebar-link" data-view="users" onclick="showView('users')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span class="nav-label">Users</span>
+          </button>
+        </nav>
+        <div class="rail-footer">
+          <button type="button" class="btn-signout" onclick="handleLogout()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign out
+          </button>
+        </div>
+      </aside>
 
-    <div class="container">
+      <div class="admin-workspace">
+        <header class="admin-topbar">
+          <div>
+            <button type="button" class="btn-mobile-nav" id="btnMobileNav" aria-label="Open menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <h2 class="topbar-title" id="topbarTitle">Dashboard</h2>
+            <p class="topbar-subtitle" id="topbarSubtitle">Platform overview and quick actions</p>
+          </div>
+          <div class="topbar-actions">
+            <div class="topbar-status">Connected</div>
+          </div>
+        </header>
 
-      <div class="layout">
-        <aside class="admin-nav">
-          <h4>📂 Quick Navigation</h4>
-          <button class="nav-link" onclick="jumpTo('statsGrid')">Overview <span class="tag">Stats</span></button>
-          <button class="nav-link" onclick="jumpTo('section-users')">Users <span class="tag">Accounts</span></button>
-          <button class="nav-link" onclick="jumpTo('section-requests')">Requests <span class="tag">Leads</span></button>
-          <button class="nav-link" onclick="jumpTo('section-testimonials')">Testimonials <span class="tag">Reviews</span></button>
-          <button class="nav-link" onclick="jumpTo('section-content-management')">Content Management <span class="tag">Packages/Trips/Deals</span></button>
-          <button class="nav-link" onclick="jumpTo('section-chat')">Live Chat <span class="tag">Support</span></button>
-          <button class="nav-link" onclick="jumpTo('section-crazy-deals')">Crazy Deals <span class="tag">Promo</span></button>
-          <button class="nav-link" onclick="jumpTo('section-destinations')">Destinations <span class="tag">Fly List</span></button>
-        </aside>
-        <div class="main-content">
-          <!-- Stats Overview -->
-          <div class="stats-grid" id="statsGrid">
-            <div class="stat-card">
-              <div class="number" id="statPackages">-</div>
-              <div class="label">Packages</div>
+        <main class="admin-main">
+          <div id="view-dashboard" class="admin-view active">
+            <div class="dashboard-hero">
+              <p>Welcome back. Here’s what’s happening across BT2 Horizon today.</p>
             </div>
-            <div class="stat-card">
-              <div class="number" id="statRequests">-</div>
-              <div class="label">Requests</div>
+            <div class="stats-grid" id="statsGrid">
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('packages')" onkeydown="if(event.key==='Enter')showView('packages')">
+                <div class="stat-card-icon">📦</div>
+                <div class="number" id="statPackages">—</div>
+                <div class="label">Packages</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('requests')" onkeydown="if(event.key==='Enter')showView('requests')">
+                <div class="stat-card-icon">📋</div>
+                <div class="number" id="statRequests">—</div>
+                <div class="label">Requests</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('trips')" onkeydown="if(event.key==='Enter')showView('trips')">
+                <div class="stat-card-icon">✈️</div>
+                <div class="number" id="statTrips">—</div>
+                <div class="label">Travel trips</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('chat')" onkeydown="if(event.key==='Enter')showView('chat')">
+                <div class="stat-card-icon">💬</div>
+                <div class="number" id="statChatSessions">—</div>
+                <div class="label">Chat sessions</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('testimonials')" onkeydown="if(event.key==='Enter')showView('testimonials')">
+                <div class="stat-card-icon">⭐</div>
+                <div class="number" id="testimonialsCount">—</div>
+                <div class="label">Testimonials</div>
+              </div>
             </div>
-            <div class="stat-card">
-              <div class="number" id="statTrips">-</div>
-              <div class="label">Travel Trips</div>
-            </div>
-            <div class="stat-card">
-              <div class="number" id="statChatSessions">-</div>
-              <div class="label">Chat Sessions</div>
-            </div>
-            <div class="stat-card">
-              <div class="number" id="testimonialsCount">-</div>
-              <div class="label">Testimonials</div>
+            <div class="panel-section">
+              <div class="panel-section-title">Quick actions</div>
+              <div class="dashboard-quick">
+                <button type="button" class="quick-action" onclick="showView('packages')">
+                  <span class="stat-card-icon">📦</span>
+                  <div><strong>New package</strong><span>Manage featured trips</span></div>
+                </button>
+                <button type="button" class="quick-action" onclick="showView('requests')">
+                  <span class="stat-card-icon">📋</span>
+                  <div><strong>Review requests</strong><span>Leads & submissions</span></div>
+                </button>
+                <button type="button" class="quick-action" onclick="showView('chat')">
+                  <span class="stat-card-icon">💬</span>
+                  <div><strong>Open inbox</strong><span>Live customer chat</span></div>
+                </button>
+                <button type="button" class="quick-action" onclick="showView('crazy-deals')">
+                  <span class="stat-card-icon">🔥</span>
+                  <div><strong>Promo deals</strong><span>Crazy deals carousel</span></div>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- User Management (moved above Requests & Submissions) -->
+          <div id="view-chat" class="admin-view">
+            <div class="view-header">
+              <h2>Live Chat</h2>
+              <p>Support conversations with customers</p>
+            </div>
+            <div id="chatDock" class="chat-dock"></div>
+          </div>
+
+          <div id="view-users" class="admin-view">
+            <div class="view-header">
+              <h2>User Management</h2>
+              <p>Registered accounts and profiles</p>
+            </div>
           <div class="card" id="section-users">
-            <h3 class="section-toggle" onclick="toggleSection('usersSection')">
-              <span>👥 User Management</span>
-            </h3>
             <div id="usersSection" class="section-content">
-              <div style="margin-bottom: 12px;">
-                <label>Search/Filter Users</label>
+              <div class="row">
+                <div>
+                <label>Search users</label>
                 <input 
                   type="text" 
                   id="userSearchFilter" 
-                  placeholder="Search by first name, last name, email, or phone..." 
-                  style="margin-top: 4px; width: 100%;"
+                  placeholder="Name, email, or phone..." 
                   oninput="fetchUsers()"
                 />
-              </div>
-              <div style="margin-bottom: 12px;">
-                <label>Filter by Field</label>
-                <select id="userFieldFilter" style="margin-top: 4px;" onchange="fetchUsers()">
+                </div>
+                <div>
+                <label>Filter by field</label>
+                <select id="userFieldFilter" onchange="fetchUsers()">
                   <option value="">All Fields</option>
                   <option value="first_name">First Name</option>
                   <option value="last_name">Last Name</option>
                   <option value="email">Email</option>
                   <option value="phone">Phone</option>
                 </select>
+                </div>
               </div>
-              <div id="usersList" style="max-height: 600px; overflow-y: auto; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; margin-bottom: 12px; min-height: 100px;">
+              <div id="usersList">
                 <div class="empty-state">
                   <div class="spinner"></div>
                   <p style="margin-top: 12px;">Loading users...</p>
@@ -894,12 +199,14 @@
               </div>
             </div>
           </div>
+          </div>
 
-          <!-- Requests & Submissions Management -->
+          <div id="view-requests" class="admin-view">
+            <div class="view-header">
+              <h2>Requests & Submissions</h2>
+              <p>Booking leads and form submissions</p>
+            </div>
           <div class="card" id="section-requests">
-        <h3 class="section-toggle" onclick="toggleSection('requestsSection')">
-          <span>📋 Requests & Submissions</span>
-        </h3>
         <div id="requestsSection" class="section-content">
           <div style="margin-bottom: 12px;">
             <label>Filter by Status</label>
@@ -973,22 +280,15 @@
           </div>
         </div>
       </div>
-
-      <!-- Content Management (Packages, Travel Buddy, Get away!) -->
-      <div class="card" id="section-content-management">
-        <h3 class="section-toggle" onclick="toggleSection('contentManagementSection')">
-          <span>📦 Content Management</span>
-        </h3>
-        <div id="contentManagementSection" class="section-content">
-          <!-- Tab Navigation -->
-          <div class="tab-nav">
-            <button class="tab-button active" onclick="switchContentTab('packages', event)">📦 Feature Packages</button>
-            <button class="tab-button" onclick="switchContentTab('trips', event)">✈️ Travel Buddy</button>
-            <button class="tab-button" onclick="switchContentTab('calendar', event)">🌴 Get away!</button>
           </div>
 
-          <!-- Packages Tab -->
-          <div id="tab-packages" class="tab-content active">
+          <div id="view-packages" class="admin-view">
+            <div class="view-header">
+              <h2>Feature Packages</h2>
+              <p>Create and manage travel packages</p>
+            </div>
+          <div class="card" id="section-packages">
+          <div id="packagesPanel" class="section-content">
             <div class="row">
               <input id="pkgCode" placeholder="Code e.g. BT2-GRE-01" />
               <input id="pkgTitle" placeholder="Title" />
@@ -998,22 +298,22 @@
               <input id="pkgPrice" placeholder="Price" />
             </div>
             <label style="margin-top: 12px; display: block;">Package Inclusions</label>
-            <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; padding: 12px; background: rgba(15, 183, 164, 0.05); border-radius: 8px;">
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px;">
-                <input type="checkbox" id="pkgIncludesFlights" style="width: 18px; height: 18px; cursor: pointer;" />
-                <span>✈️ Flights</span>
+            <div class="inclusion-grid">
+              <label>
+                <input type="checkbox" id="pkgIncludesFlights" />
+                <span>Flights</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px;">
-                <input type="checkbox" id="pkgIncludesHotel" style="width: 18px; height: 18px; cursor: pointer;" checked />
-                <span>🏨 Hotel</span>
+              <label>
+                <input type="checkbox" id="pkgIncludesHotel" checked />
+                <span>Hotel</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px;">
-                <input type="checkbox" id="pkgIncludesMeal" style="width: 18px; height: 18px; cursor: pointer;" />
-                <span>🍽️ Meal</span>
+              <label>
+                <input type="checkbox" id="pkgIncludesMeal" />
+                <span>Meal</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px;">
-                <input type="checkbox" id="pkgIncludesVehicle" style="width: 18px; height: 18px; cursor: pointer;" />
-                <span>🚗 Vehicle</span>
+              <label>
+                <input type="checkbox" id="pkgIncludesVehicle" />
+                <span>Vehicle</span>
               </label>
             </div>
             <label style="margin-top: 12px; display: block;">Trip Details</label>
@@ -1023,7 +323,7 @@
               <input type="file" id="pkgImages" accept="image/*" multiple style="flex: 1;" />
               <button type="button" id="addMoreImages" class="btn-secondary">➕ Add More</button>
             </div>
-            <div style="font-size: 11px; color: #64748b; margin-top: 6px;">💡 Tip: Hold Ctrl (Windows) or Cmd (Mac) to select multiple files at once</div>
+            <p class="field-hint">Tip: Hold Ctrl (Windows) or Cmd (Mac) to select multiple files at once</p>
             <div id="pkgImagePreview" style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
             <div id="pkgCurrentImages" style="margin-top: 12px;"></div>
             <div class="btn-group">
@@ -1034,9 +334,16 @@
             </div>
             <div id="packagesList" style="margin-top: 16px;"></div>
           </div>
+          </div>
+          </div>
 
-          <!-- Travel Buddy Tab -->
-          <div id="tab-trips" class="tab-content">
+          <div id="view-trips" class="admin-view">
+            <div class="view-header">
+              <h2>Travel Buddy</h2>
+              <p>Group trips and shared travel experiences</p>
+            </div>
+          <div class="card" id="section-trips">
+          <div id="tripsPanel" class="section-content">
             <div class="row">
               <input id="tripTitle" placeholder="Trip Title" />
               <input id="tripDestination" placeholder="Destination" />
@@ -1057,7 +364,7 @@
               <input type="file" id="tripImages" accept="image/*" multiple style="flex: 1;" />
               <button type="button" id="addMoreTripImages" class="btn-secondary">➕ Add More</button>
             </div>
-            <div style="font-size: 11px; color: #64748b; margin-top: 6px;">💡 Tip: Hold Ctrl (Windows) or Cmd (Mac) to select multiple files at once</div>
+            <p class="field-hint">Tip: Hold Ctrl (Windows) or Cmd (Mac) to select multiple files at once</p>
             <div id="tripImagePreview" style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
             <div id="tripCurrentImages" style="margin-top: 12px;"></div>
             <textarea id="tripDescription" placeholder="Description" rows="3" style="margin-top: 12px;"></textarea>
@@ -1074,12 +381,19 @@
             </div>
             <div id="tripsList" style="margin-top: 16px;"></div>
           </div>
+          </div>
+          </div>
 
-          <!-- Get away! (Calendar Deals) Tab -->
-          <div id="tab-calendar" class="tab-content">
+          <div id="view-calendar" class="admin-view">
+            <div class="view-header">
+              <h2>Calendar Deals</h2>
+              <p>Get away! — deals by date on the calendar</p>
+            </div>
+          <div class="card" id="section-calendar">
+          <div id="calendarPanel" class="section-content">
             <div class="row">
-              <input type="date" id="dealDate" placeholder="Select Date" />
-              <select id="dealType">
+              <input type="date" id="calDealDate" placeholder="Select Date" />
+              <select id="calDealType">
                 <option value="">Select Deal Type</option>
                 <option value="flight">Flight</option>
                 <option value="hotel">Hotel</option>
@@ -1087,57 +401,59 @@
                 <option value="visa">Visa Deal</option>
               </select>
             </div>
-            <input id="dealTitle" placeholder="Title (optional)" style="margin-top: 12px;" />
-            <textarea id="dealDescription" placeholder="Description (optional)" rows="2" style="margin-top: 12px;"></textarea>
+            <input id="calDealTitle" placeholder="Title (optional)" style="margin-top: 12px;" />
+            <textarea id="calDealDescription" placeholder="Description (optional)" rows="2" style="margin-top: 12px;"></textarea>
             <div class="row" style="margin-top: 12px;">
-              <input type="number" id="dealDiscount" placeholder="Discount % (optional)" />
+              <input type="number" id="calDealDiscount" placeholder="Discount % (optional)" />
               <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
-                <input type="checkbox" id="dealActive" checked />
+                <input type="checkbox" id="calDealActive" checked />
                 <span>Active</span>
               </label>
             </div>
             <div class="btn-group">
-              <button id="saveDeal">💾 Save Deal</button>
-              <button id="deleteDeal" class="btn-danger">🗑️ Delete Selected</button>
-              <button id="refreshDeals" class="btn-secondary">🔄 Refresh</button>
+              <button id="saveCalDeal">💾 Save Deal</button>
+              <button id="deleteCalDeal" class="btn-danger">🗑️ Delete Selected</button>
+              <button id="refreshCalDeals" class="btn-secondary">🔄 Refresh</button>
             </div>
-            <div id="dealsList" style="margin-top: 16px;"></div>
+            <div id="calDealsList" style="margin-top: 16px;"></div>
           </div>
-        </div>
-      </div>
+          </div>
+          </div>
 
-      <div class="row" style="align-items: flex-start; gap: 16px;">
-        <!-- Crazy Deals -->
-        <div class="card" id="section-crazy-deals" style="flex: 1;">
-          <h3 class="section-toggle" onclick="toggleSection('crazyDealsSection')">
-            <span>🔥 Crazy Deals</span>
-          </h3>
+          <div id="view-crazy-deals" class="admin-view">
+            <div class="view-header">
+              <h2>Crazy Deals</h2>
+              <p>Promotional homepage deals</p>
+            </div>
+        <div class="card" id="section-crazy-deals">
           <div id="crazyDealsSection" class="section-content">
-            <input id="dealTitle" placeholder="Title (e.g. Santorini)" />
-            <input id="dealSubtitle" placeholder="Subtitle (e.g. Limited seats • Book now)" style="margin-top: 12px;" />
+            <input id="crazyDealTitle" placeholder="Title (e.g. Santorini)" />
+            <input id="crazyDealSubtitle" placeholder="Subtitle (e.g. Limited seats • Book now)" style="margin-top: 12px;" />
             <div class="row" style="margin-top: 12px;">
-              <input id="dealDiscount" type="number" placeholder="Discount % (e.g. 40)" />
-              <input id="dealEndDate" type="datetime-local" placeholder="End Date" />
+              <input id="crazyDealDiscount" type="number" placeholder="Discount % (e.g. 40)" />
+              <input id="crazyDealEndDate" type="datetime-local" placeholder="End Date" />
             </div>
             <label style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
-              <input id="dealActive" type="checkbox" checked />
+              <input id="crazyDealActive" type="checkbox" checked />
               <span>Active</span>
             </label>
             <div class="btn-group">
-              <button id="createDeal">✨ Create Deal</button>
-              <button id="updateDeal" class="btn-secondary">✏️ Update Selected</button>
-              <button id="deleteDeal" class="btn-danger">🗑️ Delete Selected</button>
-              <button id="refreshDeals" class="btn-secondary">🔄 Refresh</button>
+              <button id="createCrazyDeal">✨ Create Deal</button>
+              <button id="updateCrazyDeal" class="btn-secondary">✏️ Update Selected</button>
+              <button id="deleteCrazyDeal" class="btn-danger">🗑️ Delete Selected</button>
+              <button id="refreshCrazyDeals" class="btn-secondary">🔄 Refresh</button>
             </div>
-            <div id="dealsList" style="margin-top: 16px;"></div>
+            <div id="crazyDealsList" style="margin-top: 16px;"></div>
           </div>
         </div>
+          </div>
 
-        <!-- Affordable Destinations -->
-        <div class="card" id="section-destinations" style="flex: 1;">
-          <h3 class="section-toggle" onclick="toggleSection('destinationsSection')">
-            <span>🌍 Affordable Destinations</span>
-          </h3>
+          <div id="view-destinations" class="admin-view">
+            <div class="view-header">
+              <h2>Affordable Destinations</h2>
+              <p>Fly list destinations for the homepage</p>
+            </div>
+        <div class="card" id="section-destinations">
           <div id="destinationsSection" class="section-content">
             <div class="toolbar">
               <div style="flex:1; min-width: 200px;">
@@ -1178,13 +494,14 @@
             <div id="destsList" style="margin-top: 16px;"></div>
           </div>
         </div>
-      </div>
+          </div>
 
-      <!-- Testimonials Management (moved to bottom and open by default) -->
+          <div id="view-testimonials" class="admin-view">
+            <div class="view-header">
+              <h2>Testimonials</h2>
+              <p>Review and approve customer testimonials</p>
+            </div>
       <div class="card" id="section-testimonials">
-        <h3 class="section-toggle" onclick="toggleSection('testimonialsSection')">
-          <span>⭐ Testimonials</span>
-        </h3>
         <div id="testimonialsSection" class="section-content">
           <div class="toolbar">
             <div style="flex:1; min-width: 200px;">
@@ -1236,11 +553,17 @@
           </div>
         </div>
       </div>
+          </div>
 
+        </main>
+      </div>
+    </div>
 
-        </div><!-- /main-content -->
-      </div><!-- /layout -->
-    </div><!-- /container -->
+    <button type="button" id="chatFab" class="chat-fab" onclick="showView('chat')" title="Open Live Chat" aria-label="Open Live Chat">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+    </button>
 
     <!-- Chat Sidebar -->
     <div id="chatSidebar" class="chat-sidebar">
@@ -1354,91 +677,150 @@
         }
         return headersObj
       }
-      function jumpTo(id){
-        const el = document.getElementById(id)
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-      }
+      const ADMIN_VIEWS = ['dashboard', 'chat', 'requests', 'packages', 'trips', 'calendar', 'crazy-deals', 'destinations', 'testimonials', 'users']
 
-      // Toggle section collapse
-      function toggleSection(sectionId) {
-        const section = $(sectionId)
-        if (!section) {
-          console.error('Section not found:', sectionId)
-          return
-        }
-        const toggle = section.previousElementSibling
-        if (!toggle) {
-          console.error('Toggle element not found for section:', sectionId)
-          return
-        }
-        section.classList.toggle('collapsed')
-        toggle.classList.toggle('collapsed')
-      }
-
-      function switchContentTab(tabName, event) {
-        // Hide all tab contents
-        document.querySelectorAll('.tab-content').forEach(tab => {
-          tab.classList.remove('active')
-        })
-        // Remove active class from all tab buttons
-        document.querySelectorAll('.tab-button').forEach(btn => {
-          btn.classList.remove('active')
-        })
-        // Show selected tab content
-        $(`tab-${tabName}`).classList.add('active')
-        // Activate selected tab button
-        if (event && event.target) {
-          event.target.classList.add('active')
+      function setNavBadge(elId, count) {
+        const el = $(elId)
+        if (!el) return
+        if (count > 0) {
+          el.textContent = count > 99 ? '99+' : String(count)
+          el.style.display = 'inline-flex'
         } else {
-          // Find the button by tab name
-          document.querySelectorAll('.tab-button').forEach(btn => {
-            if (btn.textContent.includes(tabName === 'packages' ? 'Packages' : tabName === 'trips' ? 'Travel Buddy' : 'Get away')) {
-              btn.classList.add('active')
-            }
+          el.style.display = 'none'
+        }
+      }
+
+      function dockChatPanel() {
+        const dock = $('chatDock')
+        const sidebar = $('chatSidebar')
+        if (!dock || !sidebar) return
+        if (sidebar.parentElement !== dock) {
+          dock.appendChild(sidebar)
+        }
+        sidebar.classList.add('chat-docked')
+        sidebar.classList.remove('collapsed')
+        const collapsed = $('chatCollapsed')
+        const expanded = $('chatExpanded')
+        if (collapsed) collapsed.style.display = 'none'
+        if (expanded) expanded.style.display = 'block'
+        loadChatConversations()
+      }
+
+      function undockChatPanel() {
+        const sidebar = $('chatSidebar')
+        if (!sidebar) return
+        if (sidebar.parentElement && sidebar.parentElement.id === 'chatDock') {
+          document.body.appendChild(sidebar)
+        }
+        sidebar.classList.remove('chat-docked')
+      }
+
+      const VIEW_LOADERS = {
+        dashboard: () => updateStats(),
+        chat: () => dockChatPanel(),
+        requests: () => fetchRequests(),
+        packages: () => fetchPackages(),
+        trips: () => fetchTrips(),
+        calendar: () => fetchCalendarDeals(),
+        'crazy-deals': () => fetchDeals(),
+        destinations: () => fetchDests(),
+        testimonials: () => fetchTestimonials(),
+        users: () => fetchUsers()
+      }
+
+      const VIEW_META = {
+        dashboard: { title: 'Dashboard', subtitle: 'Platform overview and quick actions' },
+        chat: { title: 'Live Chat', subtitle: 'Support conversations with customers' },
+        requests: { title: 'Requests', subtitle: 'Booking leads and form submissions' },
+        packages: { title: 'Packages', subtitle: 'Featured travel packages' },
+        trips: { title: 'Travel Buddy', subtitle: 'Group trips and shared experiences' },
+        calendar: { title: 'Calendar Deals', subtitle: 'Date-based getaway promotions' },
+        'crazy-deals': { title: 'Crazy Deals', subtitle: 'Homepage promotional offers' },
+        destinations: { title: 'Destinations', subtitle: 'Affordable destinations fly list' },
+        testimonials: { title: 'Testimonials', subtitle: 'Review and approve customer stories' },
+        users: { title: 'Users', subtitle: 'Registered accounts and profiles' }
+      }
+
+      function showView(name) {
+        if (!ADMIN_VIEWS.includes(name)) name = 'dashboard'
+        document.querySelectorAll('.admin-view').forEach(v => v.classList.remove('active'))
+        document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'))
+        const viewEl = $('view-' + name)
+        if (viewEl) viewEl.classList.add('active')
+        const link = document.querySelector(`.sidebar-link[data-view="${name}"]`)
+        if (link) link.classList.add('active')
+        const meta = VIEW_META[name] || VIEW_META.dashboard
+        if ($('topbarTitle')) $('topbarTitle').textContent = meta.title
+        if ($('topbarSubtitle')) $('topbarSubtitle').textContent = meta.subtitle
+        document.title = meta.title + ' · BT2 Horizon'
+        document.body.classList.remove('rail-open')
+        document.body.classList.toggle('chat-view-active', name === 'chat')
+        if (name === 'chat') {
+          dockChatPanel()
+        } else {
+          undockChatPanel()
+        }
+        const fab = $('chatFab')
+        if (fab) fab.style.display = name === 'chat' ? 'none' : 'flex'
+        if (location.hash !== '#' + name) {
+          history.replaceState(null, '', '#' + name)
+        }
+        const loader = VIEW_LOADERS[name]
+        if (loader) loader()
+      }
+      window.showView = showView
+
+      function initAdminRouter() {
+        const hash = (location.hash || '#dashboard').replace(/^#/, '')
+        showView(ADMIN_VIEWS.includes(hash) ? hash : 'dashboard')
+        const mobileNav = $('btnMobileNav')
+        if (mobileNav) {
+          mobileNav.addEventListener('click', () => {
+            document.body.classList.toggle('rail-open')
           })
         }
       }
-      window.switchContentTab = switchContentTab
+      window.addEventListener('hashchange', () => {
+        const hash = (location.hash || '#dashboard').replace(/^#/, '')
+        if (ADMIN_VIEWS.includes(hash)) showView(hash)
+      })
 
       // Update stats
       async function updateStats() {
         try {
-          // Packages count
           const pkgsRes = await fetch(apiUrl('/api/packages'))
           if (pkgsRes.ok) {
             const pkgs = await pkgsRes.json()
             $('statPackages').textContent = pkgs.length || 0
           }
-          
-          // Requests count
+
           const reqRes = await fetch(apiUrl('/api/requests'), { headers: headers() })
           if (reqRes.ok) {
             const reqs = await reqRes.json()
             $('statRequests').textContent = reqs.length || 0
+            const pending = Array.isArray(reqs) ? reqs.filter(r => r.status === 'pending').length : 0
+            setNavBadge('badgeRequests', pending)
           }
-          
-          // Trips count
+
           const tripsRes = await fetch(apiUrl('/api/travel-trips'), { headers: headers() })
           if (tripsRes.ok) {
             const trips = await tripsRes.json()
             $('statTrips').textContent = trips.length || 0
           }
-          
-          // Chat sessions count
+
           const chatRes = await fetch(apiUrl('/api/chat/messages'), { headers: headers() })
           if (chatRes.ok) {
             const messages = await chatRes.json()
             const sessions = new Set(messages.map(m => m.session_id))
             $('statChatSessions').textContent = sessions.size || 0
           }
-          
-          // Testimonials count
+
           const testimonialsRes = await fetch(apiUrl('/api/testimonials/all'), { headers: headers() })
           if (testimonialsRes.ok) {
             const testimonials = await testimonialsRes.json()
             $('testimonialsCount').textContent = testimonials.length || 0
+            const pendingT = Array.isArray(testimonials) ? testimonials.filter(t => t.status === 'pending').length : 0
+            setNavBadge('badgeTestimonials', pendingT)
           }
         } catch (err) {
           console.error('Failed to update stats:', err)
@@ -1721,11 +1103,11 @@
         try {
           const res = await fetch(apiUrl('/api/crazy-deals/all'), { headers:headers() })
           if(!res.ok) {
-            $('dealsList').innerHTML = `<div class="empty-state" style="color: #ef4444;"><h4>Error</h4><p>${res.status} ${res.statusText}. Please check your authentication.</p></div>`
+            $('crazyDealsList').innerHTML = `<div class="empty-state" style="color: #ef4444;"><h4>Error</h4><p>${res.status} ${res.statusText}. Please check your authentication.</p></div>`
             return
           }
           const data = await res.json()
-          const list = $('dealsList')
+          const list = $('crazyDealsList')
           list.innerHTML = ''
           if(!Array.isArray(data)) {
             list.innerHTML = `<div class="empty-state" style="color: #ef4444;"><h4>Error</h4><p>Invalid response format</p></div>`
@@ -1756,37 +1138,37 @@
             list.appendChild(div)
           })
         } catch (err) {
-          $('dealsList').innerHTML = `<div class="empty-state" style="color: #ef4444;"><h4>Error</h4><p>${err.message}</p></div>`
+          $('crazyDealsList').innerHTML = `<div class="empty-state" style="color: #ef4444;"><h4>Error</h4><p>${err.message}</p></div>`
         }
       }
 
       function selectDeal(d){
         selectedDeal = d
-        $('dealTitle').value = d.title||''
-        $('dealSubtitle').value = d.subtitle||''
-        $('dealDiscount').value = d.discount_percent||''
+        $('crazyDealTitle').value = d.title||''
+        $('crazyDealSubtitle').value = d.subtitle||''
+        $('crazyDealDiscount').value = d.discount_percent||''
         const endDate = new Date(d.end_date)
         const localDate = new Date(endDate.getTime() - endDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-        $('dealEndDate').value = localDate
-        $('dealActive').checked = d.active !== false
+        $('crazyDealEndDate').value = localDate
+        $('crazyDealActive').checked = d.active !== false
         fetchDeals()
       }
 
-      $('createDeal').onclick = async ()=>{
-        const endDate = new Date($('dealEndDate').value)
+      $('createCrazyDeal').onclick = async ()=>{
+        const endDate = new Date($('crazyDealEndDate').value)
         const body = {
-          title: $('dealTitle').value,
-          subtitle: $('dealSubtitle').value || null,
-          discount_percent: parseInt($('dealDiscount').value) || null,
+          title: $('crazyDealTitle').value,
+          subtitle: $('crazyDealSubtitle').value || null,
+          discount_percent: parseInt($('crazyDealDiscount').value) || null,
           end_date: endDate.toISOString(),
-          active: $('dealActive').checked
+          active: $('crazyDealActive').checked
         }
         const res = await fetch(apiUrl('/api/crazy-deals'), { method:'POST', headers:headers(), body:JSON.stringify(body) })
         if(res.ok) { 
           alert('✅ Deal created')
-          $('dealTitle').value = ''
-          $('dealSubtitle').value = ''
-          $('dealDiscount').value = ''
+          $('crazyDealTitle').value = ''
+          $('crazyDealSubtitle').value = ''
+          $('crazyDealDiscount').value = ''
           fetchDeals() 
         } else {
           const errorText = await res.text()
@@ -1794,15 +1176,15 @@
         }
       }
 
-      $('updateDeal').onclick = async ()=>{
+      $('updateCrazyDeal').onclick = async ()=>{
         if(!selectedDeal) return alert('Select a deal first')
-        const endDate = new Date($('dealEndDate').value)
+        const endDate = new Date($('crazyDealEndDate').value)
         const body = {
-          title: $('dealTitle').value,
-          subtitle: $('dealSubtitle').value || null,
-          discount_percent: parseInt($('dealDiscount').value) || null,
+          title: $('crazyDealTitle').value,
+          subtitle: $('crazyDealSubtitle').value || null,
+          discount_percent: parseInt($('crazyDealDiscount').value) || null,
           end_date: endDate.toISOString(),
-          active: $('dealActive').checked
+          active: $('crazyDealActive').checked
         }
         const res = await fetch(apiUrl('/api/crazy-deals/'+selectedDeal.id), { method:'PUT', headers:headers(), body:JSON.stringify(body) })
         if(res.ok) { 
@@ -1814,7 +1196,7 @@
         }
       }
 
-      $('deleteDeal').onclick = async ()=>{
+      $('deleteCrazyDeal').onclick = async ()=>{
         if(!selectedDeal) return alert('Select a deal first')
         if(!confirm('Delete this deal?')) return
         const res = await fetch(apiUrl('/api/crazy-deals/'+selectedDeal.id), { method:'DELETE', headers:headers() })
@@ -1827,7 +1209,7 @@
         }
       }
 
-      $('refreshDeals').onclick = fetchDeals
+      $('refreshCrazyDeals').onclick = fetchDeals
 
       // Affordable Destinations
       let selectedDest = null
@@ -2242,10 +1624,11 @@
       $('refreshTrips').onclick = fetchTrips
 
       // Calendar Deals Management
-      let selectedDealId = null
-      const dealsList = document.getElementById('dealsList')
+      let selectedCalDealId = null
 
       async function fetchCalendarDeals() {
+        const dealsList = $('calDealsList')
+        if (!dealsList) return
         try {
           const res = await fetch(apiUrl('/api/calendar-deals/all'), { headers: headers() })
           if (!res.ok) throw new Error('Failed to fetch deals')
@@ -2256,7 +1639,7 @@
             return
           }
           dealsList.innerHTML = deals.map(d => `
-            <div class="list-item" onclick="selectCalendarDeal(${d.id})" style="cursor:pointer;${selectedDealId === d.id ? 'background:rgba(15,183,164,0.2)' : ''}">
+            <div class="list-item" onclick="selectCalendarDeal(${d.id})" style="cursor:pointer;${selectedCalDealId === d.id ? 'background:rgba(15,183,164,0.2)' : ''}">
               <div style="display: flex; justify-content: space-between; align-items: start;">
                 <div>
                   <strong style="color: #e6eef6;">${d.deal_date}</strong> — ${d.deal_type}
@@ -2273,26 +1656,26 @@
       }
 
       window.selectCalendarDeal = function(id) {
-        selectedDealId = id
+        selectedCalDealId = id
         fetch(apiUrl(`/api/calendar-deals/all`), { headers: headers() })
           .then(r => r.json())
           .then(deals => {
             const deal = deals.find(d => d.id === id)
             if (deal) {
-              $('dealDate').value = deal.deal_date || ''
-              $('dealType').value = deal.deal_type || ''
-              $('dealTitle').value = deal.title || ''
-              $('dealDescription').value = deal.description || ''
-              $('dealDiscount').value = deal.discount_percent || ''
-              $('dealActive').checked = deal.active !== false
+              $('calDealDate').value = deal.deal_date || ''
+              $('calDealType').value = deal.deal_type || ''
+              $('calDealTitle').value = deal.title || ''
+              $('calDealDescription').value = deal.description || ''
+              $('calDealDiscount').value = deal.discount_percent || ''
+              $('calDealActive').checked = deal.active !== false
             }
           })
         fetchCalendarDeals()
       }
 
-      $('saveDeal').onclick = async () => {
-        const dealDate = $('dealDate').value
-        const dealType = $('dealType').value
+      $('saveCalDeal').onclick = async () => {
+        const dealDate = $('calDealDate').value
+        const dealType = $('calDealType').value
         if (!dealDate || !dealType) return alert('Date and deal type are required')
         try {
           const res = await fetch(apiUrl('/api/calendar-deals'), {
@@ -2301,10 +1684,10 @@
             body: JSON.stringify({
               deal_date: dealDate,
               deal_type: dealType,
-              title: $('dealTitle').value || null,
-              description: $('dealDescription').value || null,
-              discount_percent: parseInt($('dealDiscount').value) || null,
-              active: $('dealActive').checked
+              title: $('calDealTitle').value || null,
+              description: $('calDealDescription').value || null,
+              discount_percent: parseInt($('calDealDiscount').value) || null,
+              active: $('calDealActive').checked
             })
           })
           if (!res.ok) {
@@ -2312,37 +1695,37 @@
             throw new Error(err.error || 'Failed to save deal')
           }
           alert('✅ Deal saved!')
-          $('dealDate').value = ''
-          $('dealType').value = ''
-          $('dealTitle').value = ''
-          $('dealDescription').value = ''
-          $('dealDiscount').value = ''
-          $('dealActive').checked = true
-          selectedDealId = null
+          $('calDealDate').value = ''
+          $('calDealType').value = ''
+          $('calDealTitle').value = ''
+          $('calDealDescription').value = ''
+          $('calDealDiscount').value = ''
+          $('calDealActive').checked = true
+          selectedCalDealId = null
           fetchCalendarDeals()
         } catch (err) {
           alert('❌ Error: ' + err.message)
         }
       }
 
-      $('deleteDeal').onclick = async () => {
-        if (!selectedDealId) return alert('Select a deal first')
+      $('deleteCalDeal').onclick = async () => {
+        if (!selectedCalDealId) return alert('Select a deal first')
         if (!confirm('Delete this deal?')) return
         try {
-          const res = await fetch(apiUrl(`/api/calendar-deals/${selectedDealId}`), {
+          const res = await fetch(apiUrl(`/api/calendar-deals/${selectedCalDealId}`), {
             method: 'DELETE',
             headers: headers()
           })
           if (!res.ok) throw new Error('Failed to delete deal')
           alert('✅ Deal deleted!')
-          selectedDealId = null
+          selectedCalDealId = null
           fetchCalendarDeals()
         } catch (err) {
           alert('❌ Error: ' + err.message)
         }
       }
 
-      $('refreshDeals').onclick = fetchCalendarDeals
+      $('refreshCalDeals').onclick = fetchCalendarDeals
 
       // Requests Management
       let selectedRequestId = null
@@ -3098,18 +2481,8 @@
         }
       }, 30000)
 
-      // Initial load
-      updateStats()
-      fetchPackages()
-      fetchDeals()
-      fetchDests()
-      fetchTrips()
-      fetchUsers()
-      fetchCalendarDeals()
-      fetchRequests()
-      fetchTestimonials()
-      fetchDests()
-      fetchUsers()
+      // Initial load — router loads data for the active view
+      initAdminRouter()
 
       // Chat Sidebar Functions
       var chatSidebarCollapsed = false
@@ -3442,6 +2815,7 @@
             chatUnreadCount = sessions.reduce((total, session) => total + (session.unreadCount || 0), 0)
             
             // Update badges
+            setNavBadge('badgeChat', chatUnreadCount)
             if (chatUnreadCount > 0) {
               $('chatUnreadExpanded').style.display = 'block'
               $('chatUnreadCountExpanded').textContent = chatUnreadCount > 9 ? '9+' : chatUnreadCount
@@ -3466,6 +2840,7 @@
       // Initialize chat sidebar
       renderQuickReplies()
       loadChatConversations()
+      updateUnreadCount()
       
       // Refresh chat every 5 seconds
       setInterval(() => {

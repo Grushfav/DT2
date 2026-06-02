@@ -33,8 +33,9 @@ export default function Services({
               <div className="font-semibold">{s.title}</div>
               <div className="text-sm text-slate-600">{s.desc}</div>
               <button 
+                type="button"
                 onClick={() => handleClick(s.action)}
-                className="mt-auto text-teal underline hover:text-teal-dark"
+                className="mt-auto w-full bg-teal/20 hover:bg-teal/30 text-teal font-semibold py-2.5 px-4 rounded-lg border border-teal/30 transition-colors"
               >
                 Get Started
               </button>

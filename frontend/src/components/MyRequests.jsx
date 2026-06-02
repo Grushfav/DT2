@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiFetch } from '../config/api'
 
 export default function MyRequests({ onClose, onViewPayment }) {
   const { user, token } = useAuth()
@@ -20,12 +19,11 @@ export default function MyRequests({ onClose, onViewPayment }) {
     try {
       setLoading(true)
       const params = new URLSearchParams()
+      if (user?.id) params.append('userId', String(user.id))
       if (filter !== 'all') params.append('status', filter)
 
-      const response = await fetch(`${API_BASE}/api/requests?${params}`, {
-        headers: {
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        }
+      const response = await apiFetch(`/api/requests?${params}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       
       if (response.ok) {

@@ -12,7 +12,13 @@ module.exports = {
       },
       fontFamily: {
         serif: ['Playfair Display', 'Georgia', 'serif'],
-        ui: ['Inter', 'system-ui', 'Segoe UI', 'Roboto']
+        ui: ['DM Sans', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif']
+      },
+      zIndex: {
+        60: '60',
+        70: '70',
+        110: '110',
+        200: '200'
       }
     }
   },
