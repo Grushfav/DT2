@@ -9,20 +9,27 @@
     "seed:bank-details": "node scripts/seed-bank-details.js",
     "check:db": "node scripts/check-db.js",
     "test:connections": "node scripts/test-connections.js",
-    "db:schema": "node scripts/apply-schema.js"
+    "db:schema": "node scripts/apply-schema.js",
+    "db:studio": "drizzle-kit studio",
+    "db:generate": "drizzle-kit generate",
+    "db:pull": "drizzle-kit introspect"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.758.0",
-    "pg": "^8.13.3",
     "bcryptjs": "^2.4.3",
     "body-parser": "^1.20.2",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
+    "drizzle-orm": "^0.45.2",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.7",
+    "pg": "^8.13.3",
     "socket.io": "^4.6.1",
     "socket.io-client": "^4.8.3"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.10"
   }
 }

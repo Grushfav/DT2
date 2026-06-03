@@ -1,8 +1,9 @@
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const db = require('./db')
+const { getJwtSecret } = require('./lib/env')
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production'
+const JWT_SECRET = getJwtSecret()
 
 async function hashPassword(password) {
   return await bcrypt.hash(password, 10)

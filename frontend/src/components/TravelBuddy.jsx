@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import TripCard from './TripCard'
 import TripDetails from './TripDetails'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiUrl } from '../config/api'
 
 export default function TravelBuddy() {
   const [trips, setTrips] = useState([])
@@ -25,7 +25,7 @@ export default function TravelBuddy() {
       if (filters.status) params.append('status', filters.status)
       if (filters.destination) params.append('destination', filters.destination)
 
-      const response = await fetch(`${API_BASE}/api/travel-trips?${params}`)
+      const response = await fetch(`${apiUrl('/api/travel-trips')}?${params}`)
       if (response.ok) {
         const data = await response.json()
         setTrips(data)

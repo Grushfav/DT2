@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiUrl } from '../config/api'
 
 export default function BankDetails({ open, onClose }) {
   const { user, token } = useAuth()
@@ -25,7 +25,7 @@ export default function BankDetails({ open, onClose }) {
       if (token) {
         headers['Authorization'] = `Bearer ${token}`
       }
-      const response = await fetch(`${API_BASE}/api/bank-details`, {
+      const response = await fetch(apiUrl('/api/bank-details'), {
         headers
       })
 

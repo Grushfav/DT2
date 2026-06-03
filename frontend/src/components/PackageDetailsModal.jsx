@@ -2,7 +2,7 @@ import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiUrl } from '../config/api'
 
 // Format inclusions for display
 function formatInclusions(inclusions) {
@@ -139,7 +139,7 @@ export default function PackageDetailsModal({ open, onClose, package: pkg, onReq
                   if (user && token) {
                     try {
                       const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.name || user.email
-                      const response = await fetch(`${API_BASE}/api/leads`, {
+                      const response = await fetch(apiUrl('/api/leads'), {
                         method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',

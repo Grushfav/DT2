@@ -1510,17 +1510,13 @@ export function initAdminPanel(deps = {}) {
               ? apiUrl(`/api/requests?status=${statusFilter}`)
               : apiUrl('/api/requests')
             
-            console.log('Fetching requests from:', url)
             const res = await fetch(url, { headers: headers() })
-            console.log('Requests response status:', res.status)
-            
             if (!res.ok) {
               const errorText = await res.text()
               console.error('Failed to fetch requests:', errorText)
               throw new Error('Failed to fetch requests: ' + errorText)
             }
             const requests = await res.json()
-            console.log('Fetched requests:', requests.length, requests)
             
             const usersRes = await fetch(apiUrl('/api/users'), { headers: headers() })
             const users = usersRes.ok ? await usersRes.json() : []
@@ -2622,8 +2618,6 @@ export function initAdminPanel(deps = {}) {
             }
             
             const sessions = await res.json()
-            console.log('Loaded chat sessions:', sessions.length)
-            
             // Convert to format expected by render function
             chatConversations = sessions.map(session => ({
               sessionId: session.sessionId,

@@ -4,10 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import Countdown from './countdown/Countdown'
 import AirportAutocomplete from './AirportAutocomplete'
-import { apiFetch } from '../config/api'
-import { useFormDraft } from './forms/useFormDraft'
-
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiFetch, apiUrl } from '../config/api'
 
 function localDateKey(date) {
   const y = date.getFullYear()
@@ -173,7 +170,7 @@ export default function TravelPulse() {
   useEffect(() => {
     const fetchDeals = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/calendar-deals`)
+        const response = await fetch(apiUrl('/api/calendar-deals'))
         if (response.ok) {
           const deals = await response.json()
           const dealsMap = {}

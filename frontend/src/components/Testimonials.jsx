@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+import { apiUrl } from '../config/api'
 
 // Fallback testimonials if API fails
 const fallbackTestimonials = [
@@ -19,7 +19,7 @@ export default function Testimonials() {
 
   const fetchTestimonials = async () => {
     try {
-      const response = await fetch(`${API_BASE}/api/testimonials`)
+      const response = await fetch(apiUrl('/api/testimonials'))
       if (response.ok) {
         const data = await response.json()
         setTestimonials(data.length > 0 ? data : fallbackTestimonials)

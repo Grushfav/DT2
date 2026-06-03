@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer')
 require('dotenv').config()
+const { isDev } = require('./lib/env')
 
 // Create transporter for Gmail
 const transporter = nodemailer.createTransport({
@@ -10,29 +11,21 @@ const transporter = nodemailer.createTransport({
   }
 })
 
-// Verify transporter configuration on startup
-if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
-  const cleanPassword = process.env.GMAIL_APP_PASSWORD.trim().replace(/\s+/g, '')
-  console.log('📧 Email configuration:')
-  console.log('   User:', process.env.GMAIL_USER)
-  console.log('   Password length:', cleanPassword.length, 'characters')
-  console.log('   Notification email:', process.env.NOTIFICATION_EMAIL || process.env.GMAIL_USER)
-  
-  // Verify connection (optional - can be commented out if causing issues)
-  transporter.verify(function (error, success) {
+// Verify transporter configuration on startup (dev only — avoid logging credentials in production)
+if (isDev() && process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+  console.log('Email configured for:', process.env.NOTIFICATION_EMAIL || process.env.GMAIL_USER)
+
+  transporter.verify(function (error) {
     if (error) {
-      console.error('❌ Email configuration error:', error.message)
-      console.error('   Make sure:')
-      console.error('   1. 2-Step Verification is enabled on your Google account')
-      console.error('   2. You generated an App Password (not your regular password)')
-      console.error('   3. The App Password has no spaces in .env file')
-      console.error('   4. The App Password is correct and not expired')
-    } else {
-      console.log('✅ Email server is ready to send messages')
+      console.error('Email configuration error:', error.message)
+    } else if (isDev()) {
+      console.log('Email server ready')
     }
   })
-} else {
-  console.warn('⚠️  Email not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in .env')
+} else if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+  if (isDev()) {
+    console.warn('Email not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in .env')
+  }
 }
 
 /**

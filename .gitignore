@@ -35,3 +35,13 @@ coverage/
 *.tmp
 *.temp
 .cache/
+
+# Local JSON database (dev driver)
+backend/data.json
+
+# Drizzle generated migrations (commit after review)
+backend/drizzle/
+
+# Orphan / duplicate asset folders
+public/
+frontend/src/photos/

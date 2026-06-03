@@ -1,40 +1,8 @@
-const { Pool } = require('pg')
-require('dotenv').config()
+const { eq } = require('drizzle-orm')
+const { getPool, getDb } = require('./db/client')
+const { tableMap } = require('./db/schema')
 
-const ALLOWED_TABLES = new Set([
-  'posts',
-  'packages',
-  'users',
-  'crazy_deals',
-  'affordable_destinations',
-  'chat_messages',
-  'calendar_deals',
-  'form_drafts',
-  'requests',
-  'travel_trips',
-  'trip_participants',
-  'testimonials',
-  'bank_details',
-  'admin_activity_logs',
-])
-
-let pool
-
-function getPool() {
-  if (!pool) {
-    const connectionString = process.env.DATABASE_URL
-    if (!connectionString) {
-      throw new Error(
-        'Missing DATABASE_URL. Get a connection string from Neon: Dashboard → Connection details.'
-      )
-    }
-    pool = new Pool({
-      connectionString,
-      ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: true },
-    })
-  }
-  return pool
-}
+const ALLOWED_TABLES = new Set(Object.keys(tableMap))
 
 function assertTable(table) {
   if (!ALLOWED_TABLES.has(table)) {
@@ -42,60 +10,45 @@ function assertTable(table) {
   }
 }
 
-/** pg sends JS arrays as Postgres arrays; JSONB columns need JSON strings. */
-function serializeValue(value) {
-  if (value === null || value === undefined) return value
-  if (typeof value === 'object') {
-    if (value instanceof Date) return value
-    if (Buffer.isBuffer(value)) return value
-    return JSON.stringify(value)
+function prepareValues(row) {
+  const values = {}
+  for (const [key, value] of Object.entries(row)) {
+    if (value !== undefined) values[key] = value
   }
-  return value
+  return values
 }
 
 async function all(table) {
   assertTable(table)
-  const { rows } = await getPool().query(`SELECT * FROM ${table}`)
-  return rows
+  const db = getDb()
+  return db.select().from(tableMap[table])
 }
 
 async function get(table, id) {
   assertTable(table)
-  const { rows } = await getPool().query(
-    `SELECT * FROM ${table} WHERE id = $1 LIMIT 1`,
-    [id]
-  )
+  const db = getDb()
+  const t = tableMap[table]
+  const rows = await db.select().from(t).where(eq(t.id, id)).limit(1)
   return rows[0] || null
 }
 
 async function insert(table, row) {
   assertTable(table)
-  const keys = Object.keys(row)
-  if (keys.length === 0) {
-    throw new Error('insert requires at least one column')
-  }
-  const columns = keys.map((k) => `"${k}"`).join(', ')
-  const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ')
-  const values = keys.map((k) => serializeValue(row[k]))
-  const { rows } = await getPool().query(
-    `INSERT INTO ${table} (${columns}) VALUES (${placeholders}) RETURNING *`,
-    values
-  )
+  const db = getDb()
+  const t = tableMap[table]
+  const rows = await db.insert(t).values(prepareValues(row)).returning()
   return rows[0]
 }
 
 async function update(table, id, patch) {
   assertTable(table)
-  const keys = Object.keys(patch)
-  if (keys.length === 0) {
+  const db = getDb()
+  const t = tableMap[table]
+  const values = prepareValues(patch)
+  if (Object.keys(values).length === 0) {
     return get(table, id)
   }
-  const setClause = keys.map((k, i) => `"${k}" = $${i + 1}`).join(', ')
-  const values = [...keys.map((k) => serializeValue(patch[k])), id]
-  const { rows } = await getPool().query(
-    `UPDATE ${table} SET ${setClause} WHERE id = $${keys.length + 1} RETURNING *`,
-    values
-  )
+  const rows = await db.update(t).set(values).where(eq(t.id, id)).returning()
   if (rows.length === 0) {
     const err = new Error(`No row in ${table} with id ${id}`)
     err.code = 'PGRST116'
@@ -106,7 +59,9 @@ async function update(table, id, patch) {
 
 async function remove(table, id) {
   assertTable(table)
-  await getPool().query(`DELETE FROM ${table} WHERE id = $1`, [id])
+  const db = getDb()
+  const t = tableMap[table]
+  await db.delete(t).where(eq(t.id, id))
   return { ok: true }
 }
 
@@ -118,4 +73,7 @@ module.exports = {
   remove,
   driver: 'postgres',
   getPool,
+  getDb,
+  drizzle: getDb,
+  schema: require('./db/schema'),
 }

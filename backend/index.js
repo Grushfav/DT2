@@ -13,6 +13,15 @@ const path = require('path')
 const fs = require('fs')
 const travelBuddy = require('./lib/travelBuddy')
 const { logAdminActivity, testimonialAction, requestAction } = require('./lib/adminActivityLog')
+const {
+  isDev,
+  validateProductionConfig,
+  getAllowedOrigins,
+  corsOriginChecker,
+  resolveAdminAccess,
+} = require('./lib/env')
+
+validateProductionConfig()
 
 // Debug: Check if email module loaded correctly
 if (!emailModule || !emailModule.sendLeadNotification) {
@@ -21,33 +30,23 @@ if (!emailModule || !emailModule.sendLeadNotification) {
 
 const app = express()
 const PORT = process.env.PORT || 4000
-const ADMIN_KEY = process.env.ADMIN_KEY || 'secret-admin-key'
+const allowedOrigins = getAllowedOrigins()
 
-app.use(cors())
+app.use(
+  cors({
+    origin: corsOriginChecker(allowedOrigins),
+    credentials: true,
+  })
+)
 app.use(bodyParser.json())
 
-// Legacy admin key check (for backward compatibility)
 function requireAdmin(req, res, next) {
-  const key = req.header('x-admin-key')
-  const token = req.header('Authorization')?.replace('Bearer ', '')
-  
-  // JWT admin (valid token)
-  if (token) {
-    const decoded = auth.verifyToken(token)
-    if (decoded && decoded.role === 'admin') {
-      req.user = decoded
-      return next()
-    }
+  const { isAdmin, user } = resolveAdminAccess(req, auth.verifyToken)
+  if (!isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized' })
   }
-
-  // Admin key (also used when JWT is expired but key is sent)
-  if (key && key === ADMIN_KEY) {
-    // Set a minimal user object for admin key authentication
-    req.user = { id: null, role: 'admin', isAdmin: true }
-    return next()
-  }
-  
-  return res.status(401).json({ error: 'Unauthorized' })
+  req.user = user
+  next()
 }
 
 function getAuthUser(req) {
@@ -760,17 +759,20 @@ app.delete('/api/images', requireAdmin, async (req, res) => {
 const server = http.createServer(app)
 const io = new Server(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST']
-  }
+    origin: isDev() ? true : allowedOrigins.length ? allowedOrigins : false,
+    methods: ['GET', 'POST'],
+  },
 })
 
-// Socket.IO connection handling
 io.on('connection', (socket) => {
-  console.log('Client connected:', socket.id)
+  if (isDev()) {
+    console.log('Client connected:', socket.id)
+  }
 
   socket.on('disconnect', () => {
-    console.log('Client disconnected:', socket.id)
+    if (isDev()) {
+      console.log('Client disconnected:', socket.id)
+    }
   })
 })
 
@@ -849,9 +851,9 @@ app.post('/api/leads', async (req, res) => {
         }
       })
       requestId = request.id
-      console.log(`✅ Request created successfully: ID ${requestId}${userId ? ` for user ${userId}` : ' (guest user)'} - Type: ${requestType}`)
-      console.log(`   Title: ${packageCode ? `Package Request: ${packageCode}` : `${service || 'Booking Inquiry'}`}`)
-      console.log(`   Name: ${name}, Email: ${userEmail || 'N/A'}, Phone: ${phone}`)
+      if (isDev()) {
+        console.log(`Request created: ID ${requestId}, type ${requestType}`)
+      }
     } catch (err) {
       // Log error details for debugging
       console.error('❌ Failed to create request:', err)
@@ -892,17 +894,8 @@ app.post('/api/leads', async (req, res) => {
 app.get('/api/requests', async (req, res) => {
   try {
     const { userId, requestType, status } = req.query
-    
-    // Check for admin key (for admin panel)
-    const adminKey = req.header('x-admin-key')
-    const isAdmin = adminKey && adminKey === ADMIN_KEY
-    
-    // Check for token
-    const token = req.header('Authorization')?.replace('Bearer ', '')
-    let user = null
-    if (token) {
-      user = auth.verifyToken(token)
-    }
+
+    const { isAdmin, user } = resolveAdminAccess(req, auth.verifyToken)
     
     // If not admin and no authenticated user and no explicit userId filter, deny
     if (!isAdmin && !user && !userId) {
@@ -968,12 +961,7 @@ app.get('/api/requests/:id', async (req, res) => {
       return res.status(404).json({ error: 'Request not found' })
     }
     
-    const adminKey = req.header('x-admin-key')
-    const isAdmin = adminKey && adminKey === ADMIN_KEY
-    
-    // Check for token
-    const token = req.header('Authorization')?.replace('Bearer ', '')
-    const user = token ? auth.verifyToken(token) : null
+    const { isAdmin, user } = resolveAdminAccess(req, auth.verifyToken)
     
     // If not admin and no token, deny
     if (!isAdmin && !user) {
@@ -1477,7 +1465,9 @@ app.post('/api/travel-periods', async (req, res) => {
         }
       })
       requestId = request.id
-      console.log(`✅ Travel plan request created: ID ${requestId}${userId ? ` for user ${userId}` : ' (guest user)'}`)
+      if (isDev()) {
+        console.log(`Travel plan request created: ID ${requestId}`)
+      }
     } catch (err) {
       // Silently fail if requests table doesn't exist - form submission should still succeed
       if (err.code === 'PGRST205' || (err.message && err.message.includes('does not exist'))) {
@@ -1513,14 +1503,7 @@ app.post('/api/chat/messages', async (req, res) => {
     }
 
     // Check if sender is admin
-    const token = req.header('Authorization')?.replace('Bearer ', '')
-    const adminKey = req.header('x-admin-key')
-    let user = null
-    if (token) {
-      user = auth.verifyToken(token)
-    }
-    const trimmedAdminKey = adminKey ? adminKey.trim() : null
-    const isAdmin = (user && user.role === 'admin') || (trimmedAdminKey && trimmedAdminKey === ADMIN_KEY)
+    const { isAdmin, user } = resolveAdminAccess(req, auth.verifyToken)
 
     const chatMessage = await db.insert('chat_messages', {
       session_id: sessionId,
@@ -1545,16 +1528,7 @@ app.post('/api/chat/messages', async (req, res) => {
 app.get('/api/chat/messages', async (req, res) => {
   try {
     const { sessionId } = req.query
-    const token = req.header('Authorization')?.replace('Bearer ', '')
-    const adminKey = req.header('x-admin-key')
-    
-    let user = null
-    if (token) {
-      user = auth.verifyToken(token)
-    }
-    
-    const trimmedAdminKey = adminKey ? adminKey.trim() : null
-    const isAdmin = (user && user.role === 'admin') || (trimmedAdminKey && trimmedAdminKey === ADMIN_KEY)
+    const { isAdmin, user } = resolveAdminAccess(req, auth.verifyToken)
     
     let messages = []
     
@@ -1583,16 +1557,7 @@ app.get('/api/chat/messages', async (req, res) => {
 // Get chat sessions/conversations (admin only)
 app.get('/api/chat/sessions', async (req, res) => {
   try {
-    const token = req.header('Authorization')?.replace('Bearer ', '')
-    const adminKey = req.header('x-admin-key')
-    
-    let user = null
-    if (token) {
-      user = auth.verifyToken(token)
-    }
-    
-    const trimmedAdminKey = adminKey ? adminKey.trim() : null
-    const isAdmin = (user && user.role === 'admin') || (trimmedAdminKey && trimmedAdminKey === ADMIN_KEY)
+    const { isAdmin } = resolveAdminAccess(req, auth.verifyToken)
     
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin access required' })
@@ -2069,7 +2034,9 @@ app.post('/api/travel-trips/:id/join', async (req, res) => {
         }
       })
       requestId = request.id
-      console.log(`✅ Travel buddy request created: ID ${requestId}${userId ? ` for user ${userId}` : ' (guest user)'}`)
+      if (isDev()) {
+        console.log(`Travel buddy request created: ID ${requestId}`)
+      }
     } catch (err) {
       // Silently fail if requests table doesn't exist - trip join should still succeed
       if (err.code === 'PGRST205' || (err.message && err.message.includes('does not exist'))) {
