@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react'
 const AuthContext = createContext(null)
 
 import { API_BASE } from '../config/api'
+import { canAccessAdmin } from '../auth/roles'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -109,7 +110,7 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = canAccessAdmin(user)
 
   return (
     <AuthContext.Provider value={{

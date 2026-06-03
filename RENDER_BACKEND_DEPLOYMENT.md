@@ -1,6 +1,6 @@
 # Deploying Backend to Render
 
-This guide will help you deploy the BT2 Horizon backend (Express.js + Neon Postgres + Cloudflare R2) to Render as a Web Service.
+This guide will help you deploy the BT2 backend (Express.js + Neon Postgres + Cloudflare R2) to Render as a Web Service.
 
 ## Prerequisites
 

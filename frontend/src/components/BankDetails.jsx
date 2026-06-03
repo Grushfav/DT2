@@ -172,7 +172,9 @@ export default function BankDetails({ open, onClose }) {
                           style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', color: '#0f172a' }}
                         >
                           <label className="text-xs font-bold uppercase tracking-wide mb-2 block" style={{ color: '#000000', fontWeight: '800', letterSpacing: '0.05em' }}>
-                            Routing Number
+                            {bank.bank_name?.toLowerCase().includes('scotiabank')
+                              ? 'Branch / Transit Number'
+                              : 'Routing Number'}
                           </label>
                           <div className="flex items-center justify-between">
                             <p className="text-lg font-mono font-semibold" style={{ color: '#0f172a', fontWeight: '700' }}>{bank.routing_number}</p>

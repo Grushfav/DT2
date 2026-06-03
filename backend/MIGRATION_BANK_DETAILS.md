@@ -51,7 +51,7 @@ INSERT INTO bank_details (
   active
 ) VALUES (
   'Bank of Jamaica',
-  'BT2 Horizon Travel Services',
+  'BT2 Travel Services',
   '1234567890',
   '123456789',
   'BOJMJMKN',

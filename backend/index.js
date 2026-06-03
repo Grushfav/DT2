@@ -11,6 +11,8 @@ const http = require('http')
 const { Server } = require('socket.io')
 const path = require('path')
 const fs = require('fs')
+const travelBuddy = require('./lib/travelBuddy')
+const { logAdminActivity, testimonialAction, requestAction } = require('./lib/adminActivityLog')
 
 // Debug: Check if email module loaded correctly
 if (!emailModule || !emailModule.sendLeadNotification) {
@@ -46,6 +48,42 @@ function requireAdmin(req, res, next) {
   }
   
   return res.status(401).json({ error: 'Unauthorized' })
+}
+
+function getAuthUser(req) {
+  const token = req.header('Authorization')?.replace('Bearer ', '')
+  if (!token) return null
+  try {
+    return auth.verifyToken(token)
+  } catch {
+    return null
+  }
+}
+
+function requireAuth(req, res, next) {
+  const authUser = getAuthUser(req)
+  if (!authUser) {
+    return res.status(401).json({ error: 'Authentication required' })
+  }
+  req.authUser = authUser
+  next()
+}
+
+function sameUserId(a, b) {
+  if (a == null || b == null) return false
+  return String(a) === String(b)
+}
+
+function canAccessDraft(draft, authUser) {
+  if (!draft || !authUser) return false
+  if (authUser.role === 'admin') return true
+  return sameUserId(draft.user_id, authUser.id)
+}
+
+function resolveLeadUserId(req) {
+  const authUser = getAuthUser(req)
+  if (authUser) return authUser.id
+  return null
 }
 
 // Posts endpoints
@@ -162,6 +200,13 @@ app.post('/api/packages', requireAdmin, async (req, res) => {
       img: imageArray[0] || null, // Legacy field
       images: imageArray // Send as array - Supabase will handle JSONB conversion
     })
+    await logAdminActivity(db, req, {
+      action: 'create',
+      entityType: 'package',
+      entityId: row.id,
+      summary: `Created package ${code || title || row.id}`,
+      details: { code, title },
+    })
     res.json({ id: row.id })
   } catch (error) {
     console.error('Create package error:', error)
@@ -209,6 +254,13 @@ app.put('/api/packages/:id', requireAdmin, async (req, res) => {
     }
     
     await db.update('packages', id, updateData)
+    await logAdminActivity(db, req, {
+      action: 'update',
+      entityType: 'package',
+      entityId: id,
+      summary: `Updated package ${code || title || id}`,
+      details: { code, title },
+    })
     res.json({ ok: true })
   } catch (error) {
     console.error('Update package error:', error)
@@ -217,9 +269,21 @@ app.put('/api/packages/:id', requireAdmin, async (req, res) => {
 })
 
 app.delete('/api/packages/:id', requireAdmin, async (req, res) => {
-  const { id } = req.params
-  await db.remove('packages', id)
-  res.json({ ok: true })
+  try {
+    const { id } = req.params
+    const existing = await db.get('packages', id)
+    await db.remove('packages', id)
+    await logAdminActivity(db, req, {
+      action: 'delete',
+      entityType: 'package',
+      entityId: id,
+      summary: `Deleted package ${existing?.code || existing?.title || id}`,
+    })
+    res.json({ ok: true })
+  } catch (error) {
+    console.error('Delete package error:', error)
+    res.status(500).json({ error: 'Failed to delete package' })
+  }
 })
 
 // Crazy Deals endpoints
@@ -258,6 +322,12 @@ app.post('/api/crazy-deals', requireAdmin, async (req, res) => {
       end_date,
       active: active !== undefined ? active : true
     })
+    await logAdminActivity(db, req, {
+      action: 'create',
+      entityType: 'crazy_deal',
+      entityId: row.id,
+      summary: `Created crazy deal "${title}"`,
+    })
     res.json({ id: row.id, ...row })
   } catch (error) {
     console.error('Create deal error:', error)
@@ -276,6 +346,12 @@ app.put('/api/crazy-deals/:id', requireAdmin, async (req, res) => {
       end_date,
       active
     })
+    await logAdminActivity(db, req, {
+      action: 'update',
+      entityType: 'crazy_deal',
+      entityId: id,
+      summary: `Updated crazy deal "${title || id}"`,
+    })
     res.json({ ok: true })
   } catch (error) {
     console.error('Update deal error:', error)
@@ -286,7 +362,14 @@ app.put('/api/crazy-deals/:id', requireAdmin, async (req, res) => {
 app.delete('/api/crazy-deals/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params
+    const existing = await db.get('crazy_deals', id)
     await db.remove('crazy_deals', id)
+    await logAdminActivity(db, req, {
+      action: 'delete',
+      entityType: 'crazy_deal',
+      entityId: id,
+      summary: `Deleted crazy deal "${existing?.title || id}"`,
+    })
     res.json({ ok: true })
   } catch (error) {
     console.error('Delete deal error:', error)
@@ -328,6 +411,12 @@ app.post('/api/affordable-destinations', requireAdmin, async (req, res) => {
       display_order: display_order || 0,
       active: active !== undefined ? active : true
     })
+    await logAdminActivity(db, req, {
+      action: 'create',
+      entityType: 'destination',
+      entityId: row.id,
+      summary: `Created destination ${country}, ${city}`,
+    })
     res.json({ id: row.id, ...row })
   } catch (error) {
     console.error('Create destination error:', error)
@@ -346,6 +435,12 @@ app.put('/api/affordable-destinations/:id', requireAdmin, async (req, res) => {
       display_order,
       active
     })
+    await logAdminActivity(db, req, {
+      action: 'update',
+      entityType: 'destination',
+      entityId: id,
+      summary: `Updated destination ${country}, ${city}`,
+    })
     res.json({ ok: true })
   } catch (error) {
     console.error('Update destination error:', error)
@@ -356,7 +451,14 @@ app.put('/api/affordable-destinations/:id', requireAdmin, async (req, res) => {
 app.delete('/api/affordable-destinations/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params
+    const existing = await db.get('affordable_destinations', id)
     await db.remove('affordable_destinations', id)
+    await logAdminActivity(db, req, {
+      action: 'delete',
+      entityType: 'destination',
+      entityId: id,
+      summary: `Deleted destination ${existing?.country || ''}, ${existing?.city || id}`,
+    })
     res.json({ ok: true })
   } catch (error) {
     console.error('Delete destination error:', error)
@@ -497,6 +599,87 @@ app.get('/api/users', requireAdmin, async (req, res) => {
   }
 })
 
+app.post('/api/users/admin', requireAdmin, async (req, res) => {
+  try {
+    const { email, password, firstName, lastName, name, phone } = req.body
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' })
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' })
+    }
+    if (!firstName && !lastName && !name) {
+      return res.status(400).json({ error: 'First name and last name are required' })
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase()
+    const users = await db.all('users')
+    if (users.find(u => u.email && String(u.email).toLowerCase() === normalizedEmail)) {
+      return res.status(400).json({ error: 'A user with this email already exists' })
+    }
+
+    const finalFirstName = firstName || (name ? name.split(' ')[0] : '')
+    const finalLastName = lastName || (name ? name.split(' ').slice(1).join(' ') : '')
+    const fullName = (name || `${finalFirstName} ${finalLastName}`).trim()
+
+    const password_hash = await auth.hashPassword(password)
+    const user = await db.insert('users', {
+      email: normalizedEmail,
+      password_hash,
+      name: fullName,
+      first_name: finalFirstName || null,
+      last_name: finalLastName || null,
+      phone: phone || null,
+      role: 'admin'
+    })
+
+    const { password_hash: _, ...userWithoutPassword } = user
+    await logAdminActivity(db, req, {
+      action: 'create',
+      entityType: 'admin_user',
+      entityId: user.id,
+      summary: `Created admin user ${user.email}`,
+      details: { email: user.email, name: fullName },
+    })
+    res.status(201).json(userWithoutPassword)
+  } catch (error) {
+    console.error('Create admin user error:', error)
+    res.status(500).json({ error: 'Failed to create admin user' })
+  }
+})
+
+app.get('/api/admin/activity', requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit, 10) || 100, 500)
+    const entityType = req.query.entityType || null
+    const action = req.query.action || null
+
+    let logs = []
+    try {
+      logs = await db.all('admin_activity_logs')
+    } catch (dbError) {
+      if (dbError.message?.includes('does not exist') || dbError.message?.includes('Invalid table')) {
+        return res.json([])
+      }
+      throw dbError
+    }
+
+    if (entityType) {
+      logs = logs.filter((l) => l.entity_type === entityType)
+    }
+    if (action) {
+      logs = logs.filter((l) => l.action === action)
+    }
+
+    logs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    res.json(logs.slice(0, limit))
+  } catch (error) {
+    console.error('Get admin activity error:', error)
+    res.status(500).json({ error: 'Failed to get activity log' })
+  }
+})
+
 // Configure multer for file uploads (memory storage)
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -594,10 +777,23 @@ io.on('connection', (socket) => {
 // Lead submission endpoint (sends email notification and creates request)
 app.post('/api/leads', async (req, res) => {
   try {
-    const { name, phone, email: userEmail, service, notes, packageCode, userId } = req.body
+    const { name, phone, email: userEmail, service, notes, packageCode, userId, formPayload } = req.body
+    const resolvedUserId = resolveLeadUserId(req)
+    if (userId && resolvedUserId && !sameUserId(userId, resolvedUserId)) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
     
     if (!name || !phone) {
       return res.status(400).json({ error: 'Name and phone number are required' })
+    }
+
+    const phoneDigits = String(phone).replace(/\D/g, '')
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      return res.status(400).json({ error: 'Please enter a valid phone number' })
+    }
+
+    if (userEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(userEmail).trim())) {
+      return res.status(400).json({ error: 'Please enter a valid email address' })
     }
 
     // Send email notification (fail gracefully if email not configured)
@@ -638,7 +834,7 @@ app.post('/api/leads', async (req, res) => {
       }
       
       const request = await db.insert('requests', {
-        user_id: userId ? parseInt(userId) : null,
+        user_id: resolvedUserId ? parseInt(resolvedUserId) : null,
         request_type: requestType,
         title: packageCode ? `Package Request: ${packageCode}` : `${service || 'Booking Inquiry'}`,
         description: notes || null,
@@ -648,7 +844,8 @@ app.post('/api/leads', async (req, res) => {
           phone,
           email: userEmail,
           service,
-          packageCode
+          packageCode,
+          ...(formPayload && typeof formPayload === 'object' ? { form: formPayload } : {}),
         }
       })
       requestId = request.id
@@ -726,10 +923,9 @@ app.get('/api/requests', async (req, res) => {
     
     // Filter by user if provided (users can only see their own)
     if (userId) {
-      requests = requests.filter(r => r.user_id === parseInt(userId))
+      requests = requests.filter((r) => travelBuddy.sameId(r.user_id, userId))
     } else if (!isAdmin && user && user.role !== 'admin') {
-      // Non-admin users can only see their own requests (unless admin key is used)
-      requests = requests.filter(r => r.user_id === user.id)
+      requests = requests.filter((r) => travelBuddy.sameId(r.user_id, user.id))
     }
     // If admin key is used or user is admin, show all requests (no filtering)
     
@@ -745,6 +941,8 @@ app.get('/api/requests', async (req, res) => {
     
     // Sort by created date (most recent first)
     requests.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+
+    requests = requests.map((r) => travelBuddy.enrichRequest(r))
     
     res.json(requests)
   } catch (error) {
@@ -783,11 +981,11 @@ app.get('/api/requests/:id', async (req, res) => {
     }
     
     // Non-admin users can only view their own requests
-    if (!isAdmin && user && user.role !== 'admin' && request.user_id !== user.id) {
+    if (!isAdmin && user && user.role !== 'admin' && !travelBuddy.sameId(request.user_id, user.id)) {
       return res.status(403).json({ error: 'Access denied' })
     }
     
-    res.json(request)
+    res.json(travelBuddy.enrichRequest(request))
   } catch (error) {
     console.error('Get request error:', error)
     res.status(500).json({ error: 'Failed to get request' })
@@ -864,7 +1062,51 @@ app.put('/api/requests/:id', requireAdmin, async (req, res) => {
     }
     
     const updated = await db.update('requests', req.params.id, updateData)
-    
+
+    const loggedAction = requestAction(request.status, updateData.status, updateData.payment_status)
+    await logAdminActivity(db, req, {
+      action: loggedAction,
+      entityType: 'request',
+      entityId: req.params.id,
+      summary: `${loggedAction === 'approve' ? 'Approved' : loggedAction === 'reject' ? 'Rejected' : 'Updated'} request #${req.params.id} (${request.request_type || 'unknown'}) → ${updateData.status}`,
+      details: {
+        request_type: request.request_type,
+        previous_status: request.status,
+        new_status: updateData.status,
+        payment_status: updateData.payment_status,
+      },
+    })
+
+    // Approving a travel buddy request also confirms the trip join
+    const newStatus = updateData.status
+    if (
+      request.request_type === 'travel_buddy' &&
+      newStatus === 'completed' &&
+      request.status !== 'completed'
+    ) {
+      const data = travelBuddy.parseRequestData(request.request_data)
+      const participantId = data.participantId
+      try {
+        if (participantId) {
+          await travelBuddy.approveParticipant(db, participantId)
+        } else {
+          const data = travelBuddy.parseRequestData(request.request_data)
+          const allParts = await db.all('trip_participants')
+          const part = allParts.find(
+            (p) =>
+              travelBuddy.sameId(p.trip_id, data.tripId) &&
+              request.user_id &&
+              travelBuddy.sameId(p.user_id, request.user_id)
+          )
+          if (part) {
+            await travelBuddy.approveParticipant(db, part.id)
+          }
+        }
+      } catch (approveErr) {
+        console.error('Travel buddy auto-approve from request:', approveErr.message)
+      }
+    }
+
     res.json(updated)
   } catch (error) {
     console.error('Update request error:', error)
@@ -912,17 +1154,42 @@ app.get('/api/calendar-deals', async (req, res) => {
       throw dbError
     }
     
-    // Filter by date range if provided
+    // Filter by date range if provided (overlap on stored start/end, then per-day after expand)
     if (startDate) {
-      deals = deals.filter(d => d.deal_date >= startDate)
+      deals = deals.filter((d) => {
+        const end = travelBuddy.normalizeDateKey(d.deal_end_date) || travelBuddy.normalizeDateKey(d.deal_date)
+        return end && end >= startDate
+      })
     }
     if (endDate) {
-      deals = deals.filter(d => d.deal_date <= endDate)
+      deals = deals.filter((d) => {
+        const start = travelBuddy.normalizeDateKey(d.deal_date)
+        return start && start <= endDate
+      })
     }
     
     // Only return active deals for public endpoint
     deals = deals.filter(d => d.active)
-    
+
+    deals = travelBuddy.expandCalendarDealsToDays(deals)
+
+    if (startDate) {
+      deals = deals.filter((d) => d.deal_date >= startDate)
+    }
+    if (endDate) {
+      deals = deals.filter((d) => d.deal_date <= endDate)
+    }
+
+    // Merge Travel Buddy trips onto the calendar (each day of the trip range)
+    let trips = []
+    try {
+      trips = await db.all('travel_trips')
+    } catch (tripErr) {
+      console.warn('Could not load travel trips for calendar:', tripErr.message)
+    }
+    const tripDeals = travelBuddy.buildTripCalendarDeals(trips)
+    deals = travelBuddy.mergeCalendarDeals(deals, tripDeals)
+
     res.json(deals)
   } catch (error) {
     console.error('Get calendar deals error:', error)
@@ -952,13 +1219,17 @@ app.get('/api/calendar-deals/all', requireAdmin, async (req, res) => {
 
 app.post('/api/calendar-deals', requireAdmin, async (req, res) => {
   try {
-    const { deal_date, deal_type, title, description, discount_percent, active } = req.body
+    const { deal_date, deal_end_date, deal_type, title, description, discount_percent, active } = req.body
     
     if (!deal_date || !deal_type) {
       return res.status(400).json({ error: 'Deal date and type are required' })
     }
+
+    if (deal_end_date && deal_end_date < deal_date) {
+      return res.status(400).json({ error: 'End date must be on or after start date' })
+    }
     
-    const validTypes = ['flight', 'hotel', 'package', 'visa']
+    const validTypes = ['flight', 'hotel', 'package', 'visa', 'travel_buddy']
     if (!validTypes.includes(deal_type)) {
       return res.status(400).json({ error: 'Invalid deal type' })
     }
@@ -971,21 +1242,37 @@ app.post('/api/calendar-deals', requireAdmin, async (req, res) => {
       // Update existing deal
       const updated = await db.update('calendar_deals', existing.id, {
         deal_type,
+        deal_end_date: deal_end_date || null,
         title: title || null,
         description: description || null,
         discount_percent: discount_percent || null,
         active: active !== undefined ? active : true
+      })
+      await logAdminActivity(db, req, {
+        action: 'update',
+        entityType: 'calendar_deal',
+        entityId: existing.id,
+        summary: `Updated calendar deal for ${deal_date} (${deal_type})`,
+        details: { deal_date, deal_type, title },
       })
       res.json(updated)
     } else {
       // Create new deal
       const deal = await db.insert('calendar_deals', {
         deal_date,
+        deal_end_date: deal_end_date || null,
         deal_type,
         title: title || null,
         description: description || null,
         discount_percent: discount_percent || null,
         active: active !== undefined ? active : true
+      })
+      await logAdminActivity(db, req, {
+        action: 'create',
+        entityType: 'calendar_deal',
+        entityId: deal.id,
+        summary: `Created calendar deal for ${deal_date} (${deal_type})`,
+        details: { deal_date, deal_type, title },
       })
       res.json(deal)
     }
@@ -997,7 +1284,14 @@ app.post('/api/calendar-deals', requireAdmin, async (req, res) => {
 
 app.delete('/api/calendar-deals/:id', requireAdmin, async (req, res) => {
   try {
+    const existing = await db.get('calendar_deals', req.params.id)
     await db.remove('calendar_deals', req.params.id)
+    await logAdminActivity(db, req, {
+      action: 'delete',
+      entityType: 'calendar_deal',
+      entityId: req.params.id,
+      summary: `Deleted calendar deal for ${existing?.deal_date || req.params.id}`,
+    })
     res.json({ success: true })
   } catch (error) {
     console.error('Delete calendar deal error:', error)
@@ -1005,31 +1299,23 @@ app.delete('/api/calendar-deals/:id', requireAdmin, async (req, res) => {
   }
 })
 
-// Form Drafts endpoints (save/resume forms)
-app.get('/api/form-drafts', async (req, res) => {
+// Form Drafts endpoints (save/resume forms) — authenticated, owner-only
+app.get('/api/form-drafts', requireAuth, async (req, res) => {
   try {
-    const { userId, formType, status } = req.query
-    
+    const { formType, status } = req.query
+    const authUser = req.authUser
+
     let drafts = await db.all('form_drafts')
-    
-    // Filter by user if provided
-    if (userId) {
-      drafts = drafts.filter(d => d.user_id === parseInt(userId))
-    }
-    
-    // Filter by form type if provided
+    drafts = drafts.filter((d) => canAccessDraft(d, authUser))
+
     if (formType) {
-      drafts = drafts.filter(d => d.form_type === formType)
+      drafts = drafts.filter((d) => d.form_type === formType)
     }
-    
-    // Filter by status if provided
     if (status) {
-      drafts = drafts.filter(d => d.status === status)
+      drafts = drafts.filter((d) => d.status === status)
     }
-    
-    // Sort by last saved (most recent first)
+
     drafts.sort((a, b) => new Date(b.last_saved_at) - new Date(a.last_saved_at))
-    
     res.json(drafts)
   } catch (error) {
     console.error('Get form drafts error:', error)
@@ -1037,11 +1323,14 @@ app.get('/api/form-drafts', async (req, res) => {
   }
 })
 
-app.get('/api/form-drafts/:id', async (req, res) => {
+app.get('/api/form-drafts/:id', requireAuth, async (req, res) => {
   try {
     const draft = await db.get('form_drafts', req.params.id)
     if (!draft) {
       return res.status(404).json({ error: 'Form draft not found' })
+    }
+    if (!canAccessDraft(draft, req.authUser)) {
+      return res.status(403).json({ error: 'Forbidden' })
     }
     res.json(draft)
   } catch (error) {
@@ -1050,26 +1339,26 @@ app.get('/api/form-drafts/:id', async (req, res) => {
   }
 })
 
-app.post('/api/form-drafts', async (req, res) => {
+app.post('/api/form-drafts', requireAuth, async (req, res) => {
   try {
-    const { userId, formType, formData, progressPercent } = req.body
-    
+    const { formType, formData, progressPercent } = req.body
+    const authUser = req.authUser
+
     if (!formType || !formData) {
       return res.status(400).json({ error: 'Form type and data are required' })
     }
-    
-    // Calculate progress if not provided
+
     const progress = progressPercent !== undefined ? progressPercent : calculateFormProgress(formData)
-    
+
     const draft = await db.insert('form_drafts', {
-      user_id: userId || null,
+      user_id: authUser.id,
       form_type: formType,
       form_data: formData,
       progress_percent: progress,
       status: 'draft',
-      last_saved_at: new Date().toISOString()
+      last_saved_at: new Date().toISOString(),
     })
-    
+
     res.json(draft)
   } catch (error) {
     console.error('Create form draft error:', error)
@@ -1077,24 +1366,28 @@ app.post('/api/form-drafts', async (req, res) => {
   }
 })
 
-app.put('/api/form-drafts/:id', async (req, res) => {
+app.put('/api/form-drafts/:id', requireAuth, async (req, res) => {
   try {
     const { formData, progressPercent, status } = req.body
     const draft = await db.get('form_drafts', req.params.id)
-    
+
     if (!draft) {
       return res.status(404).json({ error: 'Form draft not found' })
     }
-    
-    const progress = progressPercent !== undefined ? progressPercent : calculateFormProgress(formData || draft.form_data)
-    
+    if (!canAccessDraft(draft, req.authUser)) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
+
+    const progress =
+      progressPercent !== undefined ? progressPercent : calculateFormProgress(formData || draft.form_data)
+
     const updated = await db.update('form_drafts', req.params.id, {
       form_data: formData || draft.form_data,
       progress_percent: progress,
       status: status || draft.status,
-      last_saved_at: new Date().toISOString()
+      last_saved_at: new Date().toISOString(),
     })
-    
+
     res.json(updated)
   } catch (error) {
     console.error('Update form draft error:', error)
@@ -1102,8 +1395,15 @@ app.put('/api/form-drafts/:id', async (req, res) => {
   }
 })
 
-app.delete('/api/form-drafts/:id', async (req, res) => {
+app.delete('/api/form-drafts/:id', requireAuth, async (req, res) => {
   try {
+    const draft = await db.get('form_drafts', req.params.id)
+    if (!draft) {
+      return res.status(404).json({ error: 'Form draft not found' })
+    }
+    if (!canAccessDraft(draft, req.authUser)) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
     await db.remove('form_drafts', req.params.id)
     res.json({ success: true })
   } catch (error) {
@@ -1131,7 +1431,10 @@ function calculateFormProgress(formData) {
 app.post('/api/travel-periods', async (req, res) => {
   try {
     const { startDate, endDate, departureAirport, arrivalAirport, userId, tripType } = req.body
-    
+    const resolvedUserId = resolveLeadUserId(req)
+    if (userId && resolvedUserId && !sameUserId(userId, resolvedUserId)) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
     if (!startDate) {
       return res.status(400).json({ error: 'Start date is required' })
     }
@@ -1160,7 +1463,7 @@ app.post('/api/travel-periods', async (req, res) => {
     let requestId = null
     try {
       const request = await db.insert('requests', {
-        user_id: userId ? parseInt(userId) : null,
+        user_id: resolvedUserId ? parseInt(resolvedUserId) : null,
         request_type: 'travel_plan',
         title: `Travel Plan: ${departureAirport || 'TBD'} → ${arrivalAirport || 'TBD'}`,
         description: `Travel period: ${startDate} to ${(tripType || 'return') === 'one-way' ? startDate : endDate}`,
@@ -1297,6 +1600,36 @@ app.get('/api/chat/sessions', async (req, res) => {
 
     // Get all messages and group by session
     const allMessages = await db.all('chat_messages')
+    const allUsers = await db.all('users')
+    const usersById = new Map(allUsers.map((u) => [String(u.id), u]))
+
+    function formatChatUserName(user) {
+      if (!user) return null
+      if (user.first_name || user.last_name) {
+        return `${user.first_name || ''} ${user.last_name || ''}`.trim()
+      }
+      return user.name || user.email || null
+    }
+
+    function resolveSessionDisplayName(sessionId, userId, customerSenderName) {
+      if (userId != null) {
+        const fromUser = formatChatUserName(usersById.get(String(userId)))
+        if (fromUser) return fromUser
+      }
+      const match = String(sessionId).match(/^user_(\d+)/)
+      if (match) {
+        const fromSession = formatChatUserName(usersById.get(match[1]))
+        if (fromSession) return fromSession
+      }
+      if (customerSenderName && !['Admin', 'BT2 Support'].includes(customerSenderName)) {
+        return customerSenderName
+      }
+      if (String(sessionId).startsWith('guest_')) {
+        return customerSenderName || 'Guest User'
+      }
+      return customerSenderName || 'Guest User'
+    }
+
     const sessionsMap = new Map()
     
     allMessages.forEach(msg => {
@@ -1307,22 +1640,34 @@ app.get('/api/chat/sessions', async (req, res) => {
           lastMessage: msg,
           lastMessageTime: new Date(msg.created_at),
           unreadCount: 0,
-          userId: msg.user_id
+          userId: null,
+          customerSenderName: null
         })
-      } else {
-        const session = sessionsMap.get(sid)
-        const msgTime = new Date(msg.created_at)
-        if (msgTime > session.lastMessageTime) {
-          session.lastMessage = msg
-          session.lastMessageTime = msgTime
+      }
+      const session = sessionsMap.get(sid)
+      const msgTime = new Date(msg.created_at)
+      if (msgTime > session.lastMessageTime) {
+        session.lastMessage = msg
+        session.lastMessageTime = msgTime
+      }
+      if (!msg.is_admin) {
+        if (msg.user_id != null) session.userId = msg.user_id
+        if (msg.sender_name && !session.customerSenderName) {
+          session.customerSenderName = msg.sender_name
         }
-        if (!msg.is_admin && !msg.read_at) {
-          session.unreadCount++
-        }
+        if (!msg.read_at) session.unreadCount++
       }
     })
 
     const sessions = Array.from(sessionsMap.values())
+      .map((session) => ({
+        ...session,
+        displayName: resolveSessionDisplayName(
+          session.sessionId,
+          session.userId,
+          session.customerSenderName
+        )
+      }))
       .sort((a, b) => b.lastMessageTime - a.lastMessageTime)
 
     res.json(sessions)
@@ -1346,6 +1691,13 @@ app.post('/api/chat/admin-reply', requireAdmin, async (req, res) => {
       message: message,
       is_admin: true,
       read_at: null // Admin messages start as unread
+    })
+
+    await logAdminActivity(db, req, {
+      action: 'update',
+      entityType: 'chat',
+      entityId: sessionId,
+      summary: `Sent chat reply to session ${sessionId}`,
     })
 
     // Emit to all connected clients (especially the user in this session)
@@ -1389,12 +1741,17 @@ app.post('/api/chat/mark-read', async (req, res) => {
 app.get('/api/travel-trips', async (req, res) => {
   try {
     const { status, destination, country } = req.query
+    await travelBuddy.recalculateAllTripCounts(db)
+
     let trips = await db.all('travel_trips')
+    const allParticipants = await db.all('trip_participants')
     
     // If no trips found, return empty array (not an error)
     if (!trips) {
       return res.json([])
     }
+
+    trips = trips.map((t) => travelBuddy.enrichTrip(t, allParticipants))
     
     // Filter by status if provided
     if (status) {
@@ -1442,9 +1799,12 @@ app.get('/api/travel-trips/:id', async (req, res) => {
     
     // Get participants for this trip
     const allParticipants = await db.all('trip_participants')
-    const participants = allParticipants.filter(p => p.trip_id === parseInt(req.params.id))
+    const participants = allParticipants.filter((p) =>
+      travelBuddy.sameId(p.trip_id, req.params.id)
+    )
+    const enriched = travelBuddy.enrichTrip(trip, allParticipants)
     
-    res.json({ ...trip, participants })
+    res.json({ ...enriched, participants })
   } catch (error) {
     console.error('Get travel trip error:', error)
     res.status(500).json({ error: 'Failed to get travel trip' })
@@ -1504,6 +1864,14 @@ app.post('/api/travel-trips', requireAdmin, async (req, res) => {
       status: 'open',
       current_participants: 0
     })
+
+    await logAdminActivity(db, req, {
+      action: 'create',
+      entityType: 'travel_trip',
+      entityId: trip.id,
+      summary: `Created travel buddy trip "${title}"`,
+      details: { destination, country, start_date, end_date },
+    })
     
     res.json(trip)
   } catch (error) {
@@ -1518,24 +1886,63 @@ app.put('/api/travel-trips/:id', requireAdmin, async (req, res) => {
     if (!trip) {
       return res.status(404).json({ error: 'Trip not found' })
     }
-    
-    // Handle images array (similar to packages)
-    const updateData = { ...req.body }
-    if (updateData.images !== undefined) {
-      // If images array is provided, use it
-      if (Array.isArray(updateData.images) && updateData.images.length > 0) {
-        updateData.image_url = updateData.images[0] // Set legacy field to first image
-      } else {
-        // If empty array, keep existing images or set to empty
-        updateData.images = []
-        updateData.image_url = null
-      }
-    } else if (updateData.image_url && !updateData.images) {
-      // If only image_url is provided (legacy), convert to images array
-      updateData.images = [updateData.image_url]
+
+    const {
+      title,
+      description,
+      destination,
+      country,
+      start_date,
+      end_date,
+      max_participants,
+      price_per_person,
+      image_url,
+      images,
+      itinerary,
+      included,
+      requirements
+    } = req.body
+
+    if (!title || !destination || !country || !start_date || !end_date) {
+      return res.status(400).json({ error: 'Missing required fields (title, destination, country, start/end dates)' })
     }
-    
-    const updatedTrip = await db.update('travel_trips', req.params.id, updateData)
+
+    let imageArray = []
+    if (Array.isArray(images) && images.length > 0) {
+      imageArray = images.filter(Boolean)
+    } else if (image_url) {
+      imageArray = [image_url]
+    } else if (Array.isArray(trip.images) && trip.images.length > 0) {
+      imageArray = trip.images
+    } else if (trip.image_url) {
+      imageArray = [trip.image_url]
+    }
+
+    if (imageArray.length < 1) {
+      return res.status(400).json({ error: 'At least 1 image is required' })
+    }
+
+    const updatedTrip = await db.update('travel_trips', req.params.id, {
+      title,
+      description,
+      destination,
+      country,
+      start_date,
+      end_date,
+      max_participants: max_participants || 10,
+      price_per_person,
+      images: imageArray,
+      image_url: imageArray[0] || null,
+      itinerary: itinerary || [],
+      included: included || [],
+      requirements
+    })
+    await logAdminActivity(db, req, {
+      action: 'update',
+      entityType: 'travel_trip',
+      entityId: req.params.id,
+      summary: `Updated travel buddy trip "${title}"`,
+    })
     res.json(updatedTrip)
   } catch (error) {
     console.error('Update travel trip error:', error)
@@ -1545,7 +1952,14 @@ app.put('/api/travel-trips/:id', requireAdmin, async (req, res) => {
 
 app.delete('/api/travel-trips/:id', requireAdmin, async (req, res) => {
   try {
+    const trip = await db.get('travel_trips', req.params.id)
     await db.remove('travel_trips', req.params.id)
+    await logAdminActivity(db, req, {
+      action: 'delete',
+      entityType: 'travel_trip',
+      entityId: req.params.id,
+      summary: `Deleted travel buddy trip "${trip?.title || req.params.id}"`,
+    })
     res.json({ success: true })
   } catch (error) {
     console.error('Delete travel trip error:', error)
@@ -1565,7 +1979,13 @@ app.post('/api/travel-trips/:id/join', async (req, res) => {
       return res.status(400).json({ error: 'Trip is not open for registration' })
     }
     
-    if (trip.current_participants >= trip.max_participants) {
+    const allParticipantsForCount = await db.all('trip_participants')
+    const confirmedCount = travelBuddy.countParticipantsForTrip(
+      allParticipantsForCount,
+      req.params.id,
+      'confirmed'
+    )
+    if (confirmedCount >= trip.max_participants) {
       return res.status(400).json({ error: 'Trip is full' })
     }
     
@@ -1573,33 +1993,30 @@ app.post('/api/travel-trips/:id/join', async (req, res) => {
     
     // Check if user already joined
     const allParticipants = await db.all('trip_participants')
-    const existingParticipant = allParticipants.find(p => {
-      const tripMatch = p.trip_id === parseInt(req.params.id)
-      if (!tripMatch) return false
-      
-      // For logged-in users, check by user_id (convert to number for comparison)
-      if (userId) {
-        const userIdNum = parseInt(userId)
-        if (p.user_id && p.user_id === userIdNum) {
-          return true
-        }
+    const existingParticipant = allParticipants.find((p) => {
+      if (!travelBuddy.sameId(p.trip_id, req.params.id)) return false
+
+      if (userId && p.user_id && travelBuddy.sameId(p.user_id, userId)) {
+        return true
       }
-      
-      // For guest users, check by email (case-insensitive)
+
       if (guestEmail && p.guest_email) {
         return p.guest_email.toLowerCase() === guestEmail.toLowerCase()
       }
-      
+
       return false
     })
     
     if (existingParticipant) {
+      if (travelBuddy.participantStatus(existingParticipant) === 'pending') {
+        return res.status(400).json({ error: 'Your join request is pending admin approval' })
+      }
       return res.status(400).json({ error: 'You have already joined this trip' })
     }
     
     // Create participant record
     const participant = await db.insert('trip_participants', {
-      trip_id: parseInt(req.params.id),
+      trip_id: req.params.id,
       user_id: userId || null,
       guest_name: guestName || null,
       guest_email: guestEmail || null,
@@ -1608,11 +2025,7 @@ app.post('/api/travel-trips/:id/join', async (req, res) => {
       notes: notes || null
     })
     
-    // Update trip participant count
-    await db.update('travel_trips', req.params.id, {
-      current_participants: trip.current_participants + 1,
-      status: (trip.current_participants + 1 >= trip.max_participants) ? 'full' : 'open'
-    })
+    // Spots are reserved only after admin confirms (not on pending join)
     
     // Send email notification for travel buddy join
     let emailResult = { success: false, error: 'Email not configured' }
@@ -1642,7 +2055,8 @@ app.post('/api/travel-trips/:id/join', async (req, res) => {
         description: `Request to join trip to ${trip.destination}, ${trip.country}`,
         status: 'pending',
         request_data: {
-          tripId: parseInt(req.params.id),
+          tripId: req.params.id,
+          participantId: participant.id,
           tripTitle: trip.title,
           destination: trip.destination,
           country: trip.country,
@@ -1665,10 +2079,52 @@ app.post('/api/travel-trips/:id/join', async (req, res) => {
       }
     }
     
-    res.json({ success: true, participant, requestId })
+    res.json({
+      success: true,
+      participant,
+      requestId,
+      message: 'Join request submitted. An admin will review and approve your spot.',
+    })
   } catch (error) {
     console.error('Join trip error:', error)
     res.status(500).json({ error: 'Failed to join trip' })
+  }
+})
+
+// Admin: approve / reject travel buddy join requests
+app.post('/api/travel-trips/participants/:participantId/approve', requireAdmin, async (req, res) => {
+  try {
+    const result = await travelBuddy.approveParticipant(db, req.params.participantId)
+    await logAdminActivity(db, req, {
+      action: 'approve',
+      entityType: 'trip_participant',
+      entityId: req.params.participantId,
+      summary: `Approved travel buddy join request #${req.params.participantId}`,
+      details: { trip_id: result?.participant?.trip_id },
+    })
+    res.json({ success: true, ...result })
+  } catch (error) {
+    const status = error.status || 500
+    if (status >= 500) console.error('Approve participant error:', error)
+    res.status(status).json({ error: error.message || 'Failed to approve participant' })
+  }
+})
+
+app.post('/api/travel-trips/participants/:participantId/reject', requireAdmin, async (req, res) => {
+  try {
+    const participant = await travelBuddy.rejectParticipant(db, req.params.participantId)
+    await logAdminActivity(db, req, {
+      action: 'reject',
+      entityType: 'trip_participant',
+      entityId: req.params.participantId,
+      summary: `Rejected travel buddy join request #${req.params.participantId}`,
+      details: { trip_id: participant?.trip_id },
+    })
+    res.json({ success: true, participant })
+  } catch (error) {
+    const status = error.status || 500
+    if (status >= 500) console.error('Reject participant error:', error)
+    res.status(status).json({ error: error.message || 'Failed to reject participant' })
   }
 })
 
@@ -1685,8 +2141,10 @@ app.post('/api/travel-trips/:id/leave', async (req, res) => {
     // Find and remove participant
     const allParticipants = await db.all('trip_participants')
     const participant = allParticipants.find(
-      p => p.trip_id === parseInt(req.params.id) && 
-      (p.user_id === userId || p.guest_email === guestEmail)
+      (p) =>
+        travelBuddy.sameId(p.trip_id, req.params.id) &&
+        ((userId && travelBuddy.sameId(p.user_id, userId)) ||
+          (guestEmail && p.guest_email === guestEmail))
     )
     
     if (!participant) {
@@ -1694,13 +2152,7 @@ app.post('/api/travel-trips/:id/leave', async (req, res) => {
     }
     
     await db.remove('trip_participants', participant.id)
-    
-    // Update trip participant count
-    const newCount = Math.max(0, trip.current_participants - 1)
-    await db.update('travel_trips', req.params.id, {
-      current_participants: newCount,
-      status: newCount < trip.max_participants ? 'open' : trip.status
-    })
+    await travelBuddy.recalculateTripParticipants(db, req.params.id)
     
     res.json({ success: true })
   } catch (error) {
@@ -1713,13 +2165,13 @@ app.post('/api/travel-trips/:id/leave', async (req, res) => {
 app.get('/api/travel-trips/user/:userId', async (req, res) => {
   try {
     const allParticipants = await db.all('trip_participants')
-    const userParticipants = allParticipants.filter(
-      p => p.user_id === parseInt(req.params.userId)
+    const userParticipants = allParticipants.filter((p) =>
+      travelBuddy.sameId(p.user_id, req.params.userId)
     )
     
     const allTrips = await db.all('travel_trips')
-    const userTrips = allTrips.filter(trip =>
-      userParticipants.some(p => p.trip_id === trip.id)
+    const userTrips = allTrips.filter((trip) =>
+      userParticipants.some((p) => travelBuddy.sameId(p.trip_id, trip.id))
     )
     
     res.json(userTrips)
@@ -1833,6 +2285,16 @@ app.put('/api/testimonials/:id', requireAdmin, async (req, res) => {
       status: status || testimonial.status,
       admin_notes: adminNotes !== undefined ? adminNotes : testimonial.admin_notes
     })
+
+    const nextStatus = status || testimonial.status
+    const loggedAction = testimonialAction(testimonial.status, nextStatus)
+    await logAdminActivity(db, req, {
+      action: loggedAction,
+      entityType: 'testimonial',
+      entityId: req.params.id,
+      summary: `${loggedAction === 'approve' ? 'Approved' : loggedAction === 'reject' ? 'Rejected' : 'Updated'} testimonial #${req.params.id} → ${nextStatus}`,
+      details: { previous_status: testimonial.status, new_status: nextStatus },
+    })
     
     res.json(updated)
   } catch (error) {
@@ -1844,6 +2306,12 @@ app.put('/api/testimonials/:id', requireAdmin, async (req, res) => {
 app.delete('/api/testimonials/:id', requireAdmin, async (req, res) => {
   try {
     await db.remove('testimonials', req.params.id)
+    await logAdminActivity(db, req, {
+      action: 'delete',
+      entityType: 'testimonial',
+      entityId: req.params.id,
+      summary: `Deleted testimonial #${req.params.id}`,
+    })
     res.json({ success: true })
   } catch (error) {
     console.error('Delete testimonial error:', error)
@@ -1959,54 +2427,68 @@ app.post('/api/bank-details', requireAdmin, async (req, res) => {
   }
 })
 
-// Serve admin panel assets
-app.get('/admin.html', (req, res) => {
-  const adminHtmlPath = path.join(__dirname, 'admin.html')
-  if (fs.existsSync(adminHtmlPath)) {
-    res.sendFile(adminHtmlPath)
-  } else {
-    res.status(404).json({ error: 'Admin page not found' })
+// Legacy admin URLs → React admin (frontend)
+const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '')
+const FRONTEND_DIST = path.join(__dirname, '..', 'frontend', 'dist')
+const FRONTEND_INDEX = path.join(FRONTEND_DIST, 'index.html')
+const canServeFrontend = fs.existsSync(FRONTEND_INDEX)
+
+function isBrowserNavigation(req) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false
+  if (req.path.startsWith('/api')) return false
+  const accept = req.headers.accept || ''
+  if (accept.includes('application/json') && !accept.includes('text/html')) return false
+  return true
+}
+
+function redirectToDevFrontend(res, reqPath = '/') {
+  const suffix = reqPath && reqPath !== '/' ? reqPath : ''
+  res.redirect(302, `${FRONTEND_URL}${suffix}`)
+}
+
+app.get(['/admin.html', '/admin.css'], (req, res) => {
+  if (canServeFrontend) {
+    return res.redirect(302, '/admin')
   }
-})
-app.get('/admin.css', (req, res) => {
-  const cssPath = path.join(__dirname, 'admin.css')
-  if (fs.existsSync(cssPath)) {
-    res.type('text/css').sendFile(cssPath)
-  } else {
-    res.status(404).send('/* admin.css not found */')
-  }
+  res.redirect(302, `${FRONTEND_URL}/admin`)
 })
 
-// Root route - redirect to frontend for browser requests
-app.get('/', (req, res) => {
-  // Check if this is an API request (has Accept: application/json header)
-  const acceptHeader = req.headers.accept || ''
-  const isApiRequest = acceptHeader.includes('application/json') && !acceptHeader.includes('text/html')
-  
-  if (isApiRequest) {
-    return res.status(404).json({ error: 'Route not found', path: req.path })
-  }
-  
-  // Always redirect browser requests to frontend
-  // The frontend Vite dev server runs on port 5173
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173'
-  res.redirect(302, frontendUrl)
-})
+if (canServeFrontend) {
+  // Production / local build: serve React app so refresh works on / and /admin
+  app.use(express.static(FRONTEND_DIST))
+  app.get('*', (req, res, next) => {
+    if (!isBrowserNavigation(req)) return next()
+    res.sendFile(FRONTEND_INDEX)
+  })
+} else {
+  // Dev: no dist yet — send browsers to the Vite dev server
+  app.get('/', (req, res) => {
+    if (!isBrowserNavigation(req)) {
+      return res.status(404).json({ error: 'Route not found', path: req.path })
+    }
+    redirectToDevFrontend(res)
+  })
+}
 
 // 404 handler - must be after all routes
 app.use((req, res) => {
-  // Only return JSON for API routes or JSON requests
   const isApiRoute = req.path.startsWith('/api')
   const acceptsJson = req.headers.accept && req.headers.accept.includes('application/json')
   const isJsonRequest = req.headers['content-type'] && req.headers['content-type'].includes('application/json')
-  
+
   if (isApiRoute || acceptsJson || isJsonRequest) {
     return res.status(404).json({ error: 'Route not found', path: req.path })
   }
-  
-  // For other browser requests, redirect to frontend
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173'
-  res.redirect(302, frontendUrl)
+
+  if (canServeFrontend && isBrowserNavigation(req)) {
+    return res.sendFile(FRONTEND_INDEX)
+  }
+
+  if (isBrowserNavigation(req)) {
+    return redirectToDevFrontend(res, req.path)
+  }
+
+  res.status(404).json({ error: 'Route not found', path: req.path })
 })
 
 server.listen(PORT, () => {
@@ -2020,4 +2502,10 @@ server.listen(PORT, () => {
   }
   console.log(`Socket.IO server ready for live chat`)
   console.log(`✅ Testimonials endpoints available at /api/testimonials`)
+  if (canServeFrontend) {
+    console.log(`Serving frontend from ${FRONTEND_DIST}`)
+  } else {
+    console.log(`Frontend dist not found — browser requests redirect to ${FRONTEND_URL}`)
+    console.log(`  Run "npm run build" in frontend/ (or root) to serve the site from this port.`)
+  }
 })

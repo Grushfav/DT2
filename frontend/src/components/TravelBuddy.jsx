@@ -113,7 +113,6 @@ export default function TravelBuddy() {
           onClose={() => setSelectedTrip(null)}
           onJoin={() => {
             fetchTrips()
-            setSelectedTrip(null)
           }}
         />
       )}

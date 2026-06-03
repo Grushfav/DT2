@@ -6,7 +6,9 @@ export default function TripCard({ trip, onClick, index }) {
   const endDate = new Date(trip.end_date)
   const nights = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24))
   
-  const spotsLeft = trip.max_participants - trip.current_participants
+  const confirmed = Number(trip.confirmed_participants ?? trip.current_participants ?? 0)
+  const maxSpots = Number(trip.max_participants) || 10
+  const spotsLeft = Math.max(0, maxSpots - confirmed)
   const isFull = trip.status === 'full' || spotsLeft === 0
 
   // Get images array (support both new images array and legacy image_url field)
@@ -85,7 +87,7 @@ export default function TripCard({ trip, onClick, index }) {
 
       {/* Content */}
       <div className="p-6">
-        <h3 className="text-xl font-bold text-navy mb-2">{trip.title}</h3>
+        <h3 className="text-xl font-bold text-white mb-2">{trip.title}</h3>
         <div className="flex items-center gap-2 text-slate-600 mb-3">
           <span>📍</span>
           <span className="font-medium">{trip.destination}, {trip.country}</span>
@@ -118,7 +120,7 @@ export default function TripCard({ trip, onClick, index }) {
         <div className="flex items-center justify-between pt-4 border-t">
           <div className="flex items-center gap-2">
             <div className="flex -space-x-2">
-              {Array.from({ length: Math.min(trip.current_participants, 5) }).map((_, i) => (
+              {Array.from({ length: Math.min(confirmed, 5) }).map((_, i) => (
                 <div
                   key={i}
                   className="w-8 h-8 rounded-full bg-teal border-2 border-white flex items-center justify-center text-white text-xs font-semibold"
@@ -128,7 +130,7 @@ export default function TripCard({ trip, onClick, index }) {
               ))}
             </div>
             <span className="text-sm text-slate-600">
-              {trip.current_participants} / {trip.max_participants} travelers
+              {confirmed} / {maxSpots} travelers
             </span>
           </div>
           

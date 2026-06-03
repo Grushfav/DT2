@@ -1,8 +1,8 @@
 {
-  "name": "bt2-horizon",
+  "name": "BT2",
   "version": "0.1.1",
   "private": true,
-  "description": "BT2 Horizon monorepo — frontend (Vite/React) and backend (Express)",
+  "description": "BT2 monorepo — frontend (Vite/React) and backend (Express)",
   "scripts": {
     "dev": "npm run dev --prefix frontend",
     "dev:frontend": "npm run dev --prefix frontend",

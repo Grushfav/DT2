@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Dashboard · BT2 Horizon</title>
+    <title>Dashboard · BT2</title>
     <link rel="stylesheet" href="/admin.css" />
   </head>
     <body>
@@ -11,9 +11,9 @@
       <aside class="admin-rail" id="adminSidebar" aria-label="Main navigation">
         <div class="rail-brand">
           <div class="rail-brand-mark">
-            <div class="rail-logo" aria-hidden="true">B</div>
+            <img src="/images/bt2_logo.png" alt="BT2" class="rail-logo" width="44" height="44" />
             <div class="rail-brand-text">
-              <h1>Horizon</h1>
+              <h1>Dashboard</h1>
               <span>BT2 Admin</span>
             </div>
           </div>
@@ -69,6 +69,10 @@
           </button>
         </nav>
         <div class="rail-footer">
+          <button type="button" class="btn-view-site" onclick="goToPublicSite()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Back to website
+          </button>
           <button type="button" class="btn-signout" onclick="handleLogout()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Sign out
@@ -86,6 +90,10 @@
             <p class="topbar-subtitle" id="topbarSubtitle">Platform overview and quick actions</p>
           </div>
           <div class="topbar-actions">
+            <div class="admin-mode-toggle" role="group" aria-label="Switch between website and admin">
+              <button type="button" class="mode-toggle-btn" onclick="goToPublicSite()">Website</button>
+              <button type="button" class="mode-toggle-btn active" aria-current="page">Admin</button>
+            </div>
             <div class="topbar-status">Connected</div>
           </div>
         </header>
@@ -93,31 +101,31 @@
         <main class="admin-main">
           <div id="view-dashboard" class="admin-view active">
             <div class="dashboard-hero">
-              <p>Welcome back. Here’s what’s happening across BT2 Horizon today.</p>
+              <p>Welcome back. Here’s what’s happening across BT2 today.</p>
             </div>
             <div class="stats-grid" id="statsGrid">
               <div class="stat-card" role="button" tabindex="0" onclick="showView('packages')" onkeydown="if(event.key==='Enter')showView('packages')">
-                <div class="stat-card-icon">📦</div>
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg></div>
                 <div class="number" id="statPackages">—</div>
                 <div class="label">Packages</div>
               </div>
               <div class="stat-card" role="button" tabindex="0" onclick="showView('requests')" onkeydown="if(event.key==='Enter')showView('requests')">
-                <div class="stat-card-icon">📋</div>
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div>
                 <div class="number" id="statRequests">—</div>
                 <div class="label">Requests</div>
               </div>
               <div class="stat-card" role="button" tabindex="0" onclick="showView('trips')" onkeydown="if(event.key==='Enter')showView('trips')">
-                <div class="stat-card-icon">✈️</div>
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
                 <div class="number" id="statTrips">—</div>
                 <div class="label">Travel trips</div>
               </div>
               <div class="stat-card" role="button" tabindex="0" onclick="showView('chat')" onkeydown="if(event.key==='Enter')showView('chat')">
-                <div class="stat-card-icon">💬</div>
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
                 <div class="number" id="statChatSessions">—</div>
                 <div class="label">Chat sessions</div>
               </div>
               <div class="stat-card" role="button" tabindex="0" onclick="showView('testimonials')" onkeydown="if(event.key==='Enter')showView('testimonials')">
-                <div class="stat-card-icon">⭐</div>
+                <div class="stat-card-icon stat-card-icon--gold"><svg viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
                 <div class="number" id="testimonialsCount">—</div>
                 <div class="label">Testimonials</div>
               </div>
@@ -126,19 +134,19 @@
               <div class="panel-section-title">Quick actions</div>
               <div class="dashboard-quick">
                 <button type="button" class="quick-action" onclick="showView('packages')">
-                  <span class="stat-card-icon">📦</span>
+                  <span class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
                   <div><strong>New package</strong><span>Manage featured trips</span></div>
                 </button>
                 <button type="button" class="quick-action" onclick="showView('requests')">
-                  <span class="stat-card-icon">📋</span>
+                  <span class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
                   <div><strong>Review requests</strong><span>Leads & submissions</span></div>
                 </button>
                 <button type="button" class="quick-action" onclick="showView('chat')">
-                  <span class="stat-card-icon">💬</span>
+                  <span class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
                   <div><strong>Open inbox</strong><span>Live customer chat</span></div>
                 </button>
                 <button type="button" class="quick-action" onclick="showView('crazy-deals')">
-                  <span class="stat-card-icon">🔥</span>
+                  <span class="stat-card-icon stat-card-icon--gold"><svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
                   <div><strong>Promo deals</strong><span>Crazy deals carousel</span></div>
                 </button>
               </div>
@@ -380,6 +388,11 @@
               <button id="refreshTrips" class="btn-secondary">🔄 Refresh</button>
             </div>
             <div id="tripsList" style="margin-top: 16px;"></div>
+            <div id="tripParticipantsPanel" style="display:none; margin-top: 20px; padding: 16px; background: rgba(255,255,255,0.04); border-radius: 12px; border: 1px solid rgba(62,232,214,0.25);">
+              <h4 style="margin: 0 0 8px; color: #3ee8d6; font-size: 15px;">Join requests</h4>
+              <p style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">Approve or reject travelers who requested to join this trip.</p>
+              <div id="tripParticipantsList"></div>
+            </div>
           </div>
           </div>
           </div>
@@ -644,6 +657,10 @@
 
     <script>
       function $(id){return document.getElementById(id)}
+      function sameId(a, b) {
+        if (a == null || b == null) return false
+        return String(a) === String(b)
+      }
       // Auto-detect API base URL - admin.html is served from the backend, so use current origin
       function getApiBase() {
         // Admin.html is served from the backend server, so current origin is the API base
@@ -752,7 +769,7 @@
         const meta = VIEW_META[name] || VIEW_META.dashboard
         if ($('topbarTitle')) $('topbarTitle').textContent = meta.title
         if ($('topbarSubtitle')) $('topbarSubtitle').textContent = meta.subtitle
-        document.title = meta.title + ' · BT2 Horizon'
+        document.title = meta.title + ' · BT2'
         document.body.classList.remove('rail-open')
         document.body.classList.toggle('chat-view-active', name === 'chat')
         if (name === 'chat') {
@@ -2080,7 +2097,7 @@
             const statusClass = t.status === 'approved' ? 'pill-approved' : t.status === 'rejected' ? 'pill-rejected' : 'pill-pending'
             const stars = '⭐'.repeat(t.rating || 5)
             return `
-              <div class="list-item ${selectedTestimonialId === t.id ? 'selected' : ''}" onclick="selectTestimonial(${t.id})" style="cursor:pointer;">
+              <div class="list-item ${sameId(selectedTestimonialId, t.id) ? 'selected' : ''}" onclick="selectTestimonial('${t.id}')" style="cursor:pointer;">
                 <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
                   <strong style="color:#e6eef6;font-size:15px">${t.name || 'Anonymous'}</strong>
                   <span class="status-pill ${statusClass}">
@@ -2109,7 +2126,7 @@
           const res = await fetch(apiUrl(`/api/testimonials/all`), { headers: headers() })
           if (!res.ok) throw new Error('Failed to fetch testimonial details')
           const testimonials = await res.json()
-          const testimonial = testimonials.find(t => t.id === id)
+          const testimonial = testimonials.find(t => sameId(t.id, id))
           
           if (!testimonial) {
             $('testimonialDetails').style.display = 'none'
@@ -2250,7 +2267,10 @@
         }
       }
 
+      window.fetchTestimonials = fetchTestimonials
       $('refreshTestimonials').onclick = fetchTestimonials
+      const refreshTestimonialsBottom = $('refreshTestimonialsBottom')
+      if (refreshTestimonialsBottom) refreshTestimonialsBottom.onclick = fetchTestimonials
 
       // User Management
       let selectedUserId = null

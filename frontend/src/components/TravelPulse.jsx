@@ -1,10 +1,38 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
 import Countdown from './countdown/Countdown'
 import AirportAutocomplete from './AirportAutocomplete'
+import { apiFetch } from '../config/api'
+import { useFormDraft } from './forms/useFormDraft'
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+
+function localDateKey(date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function normalizeDealDateKey(value) {
+  if (value == null) return null
+  if (typeof value === 'string') {
+    const match = value.match(/(\d{4}-\d{2}-\d{2})/)
+    return match ? match[1] : value.slice(0, 10)
+  }
+  if (value instanceof Date) return localDateKey(value)
+  return String(value).slice(0, 10)
+}
+
+const DEAL_DOT_COLORS = {
+  flight: 'bg-teal',
+  hotel: 'bg-sky-400',
+  package: 'bg-gold',
+  visa: 'bg-violet-400',
+  travel_buddy: 'bg-emerald-400',
+}
 
 // Generate calendar days for current month
 function generateCalendarDays() {
@@ -28,7 +56,7 @@ function generateCalendarDays() {
     const date = new Date(year, month, day)
     days.push({
       day,
-      date: date.toISOString().split('T')[0],
+      date: localDateKey(date),
       fullDate: date
     })
   }
@@ -38,118 +66,108 @@ function generateCalendarDays() {
 
 export default function TravelPulse() {
   const { user } = useAuth()
-  // Crazy deal ends in 2 hours from now
+  const { showToast } = useToast()
   const crazyDealEnds = new Date(Date.now() + 1000 * 60 * 60 * 2)
   
-  // Memoize calendar days to prevent infinite re-renders
   const { days: calendarDays, year, month } = useMemo(() => generateCalendarDays(), [])
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
                       'July', 'August', 'September', 'October', 'November', 'December']
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   
-  // Date range state
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [calendarDeals, setCalendarDeals] = useState({})
-  const [filteredDays, setFilteredDays] = useState(calendarDays)
-  
-  // Submission form state
-  const [tripType, setTripType] = useState('return') // 'one-way' | 'return'
+  const [tripType, setTripType] = useState('return')
   const [departureAirport, setDepartureAirport] = useState('')
   const [arrivalAirport, setArrivalAirport] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [currentDraftId, setCurrentDraftId] = useState(null)
   const [error, setError] = useState('')
 
-  // Load saved draft on mount if user is logged in
+  const travelFormData = useMemo(
+    () => ({
+      startDate,
+      endDate,
+      tripType,
+      departureAirport: departureAirport.trim() || null,
+      arrivalAirport: arrivalAirport.trim() || null,
+    }),
+    [startDate, endDate, tripType, departureAirport, arrivalAirport]
+  )
+
+  const calculateProgress = useCallback(() => {
+    const fields = [
+      startDate,
+      tripType === 'return' ? endDate : 'one-way',
+      departureAirport,
+      arrivalAirport,
+    ]
+    const filled = fields.filter((f) => f && (typeof f === 'string' ? f.trim() !== '' : true))
+    return Math.round((filled.length / fields.length) * 100)
+  }, [startDate, endDate, tripType, departureAirport, arrivalAirport])
+
+  const { currentDraftId, saving, saveDraft, markDraftSubmitted, setCurrentDraftId } = useFormDraft({
+    formType: 'travel_period',
+    formData: travelFormData,
+    open: Boolean(user && (startDate || departureAirport || arrivalAirport)),
+    user,
+    submitted,
+    draftId: null,
+    calculateProgress,
+    getFormDataForSave: () => travelFormData,
+    shouldAutoSave: (data) =>
+      !!(data.startDate || data.departureAirport?.trim() || data.arrivalAirport?.trim()),
+  })
+
   useEffect(() => {
     if (!user?.id) return
 
     const loadTravelPeriodDraft = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/form-drafts?userId=${user.id}&formType=travel_period&status=draft`)
+        const response = await apiFetch('/api/form-drafts?formType=travel_period&status=draft')
         if (response.ok) {
           const drafts = await response.json()
           if (drafts.length > 0) {
-            const draft = drafts[0] // Get most recent draft
-            const data = draft.form_data
+            const data = drafts[0].form_data
             setStartDate(data.startDate || '')
             setEndDate(data.endDate || '')
             setDepartureAirport(data.departureAirport || '')
             setArrivalAirport(data.arrivalAirport || '')
             setTripType(data.tripType || 'return')
-            setCurrentDraftId(draft.id)
+            setCurrentDraftId(drafts[0].id)
           }
         }
-      } catch (error) {
-        console.error('Failed to load draft:', error)
+      } catch (err) {
+        console.error('Failed to load draft:', err)
       }
     }
 
     loadTravelPeriodDraft()
-  }, [user?.id]) // Only depend on user.id, not the entire user object
+  }, [user?.id])
 
-  const saveDraft = async () => {
-    if (!user) {
-      alert('Please log in to save your form progress')
-      return
-    }
+  const selectedRangeDayCount = useMemo(() => {
+    if (!startDate && !endDate) return calendarDays.filter(Boolean).length
+    const start = startDate ? new Date(startDate) : null
+    const end = tripType === 'return' && endDate ? new Date(endDate) : start
+    return calendarDays.filter((dayObj) => {
+      if (!dayObj) return false
+      if (start && dayObj.fullDate < start) return false
+      if (end && dayObj.fullDate > end) return false
+      return true
+    }).length
+  }, [calendarDays, startDate, endDate, tripType])
 
-    setSaving(true)
-    try {
-      const formData = {
-        startDate,
-        endDate,
-        tripType,
-        departureAirport: departureAirport.trim() || null,
-        arrivalAirport: arrivalAirport.trim() || null
-      }
-
-      const progress = calculateProgress()
-      const payload = {
-        userId: user.id,
-        formType: 'travel_period',
-        formData,
-        progressPercent: progress
-      }
-
-      const url = currentDraftId 
-        ? `${API_BASE}/api/form-drafts/${currentDraftId}`
-        : `${API_BASE}/api/form-drafts`
-      
-      const method = currentDraftId ? 'PUT' : 'POST'
-
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setCurrentDraftId(data.id)
-        alert('Form progress saved!')
-      }
-    } catch (error) {
-      console.error('Save draft error:', error)
-      alert('Failed to save draft')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const calculateProgress = () => {
-    const fields = [
-      startDate, 
-      tripType === 'return' ? endDate : 'one-way',
-      departureAirport,
-      arrivalAirport
-    ]
-    const filled = fields.filter(f => f && (typeof f === 'string' ? f.trim() !== '' : true))
-    return Math.round((filled.length / fields.length) * 100)
-  }
+  const isDayInSelectedRange = useCallback(
+    (dayObj) => {
+      if (!dayObj || (!startDate && !endDate)) return false
+      const start = startDate ? new Date(startDate) : null
+      const end = tripType === 'return' && endDate ? new Date(endDate) : start
+      if (start && dayObj.fullDate < start) return false
+      if (end && dayObj.fullDate > end) return false
+      return true
+    },
+    [startDate, endDate, tripType]
+  )
 
   // Fetch calendar deals from API
   useEffect(() => {
@@ -159,8 +177,14 @@ export default function TravelPulse() {
         if (response.ok) {
           const deals = await response.json()
           const dealsMap = {}
-          deals.forEach(deal => {
-            dealsMap[deal.deal_date] = deal
+          deals.forEach((deal) => {
+            const key = normalizeDealDateKey(deal.deal_date)
+            if (!key) return
+            if (!dealsMap[key]) dealsMap[key] = []
+            const exists = dealsMap[key].some(
+              (d) => d.deal_type === deal.deal_type && String(d.id) === String(deal.id)
+            )
+            if (!exists) dealsMap[key].push({ ...deal, deal_date: key })
           })
           setCalendarDeals(dealsMap)
         }
@@ -171,28 +195,6 @@ export default function TravelPulse() {
     
     fetchDeals()
   }, [])
-
-  // Calculate date range based on start and end dates
-  useEffect(() => {
-    if (!startDate && !endDate) {
-      setFilteredDays(calendarDays)
-      return
-    }
-
-    const start = startDate ? new Date(startDate) : null
-    const end = (tripType === 'return' && endDate) ? new Date(endDate) : start
-
-    // Filter days based on date range
-    const daysInRange = calendarDays.filter((dayObj) => {
-      if (!dayObj) return false
-      if (start && dayObj.fullDate < start) return false
-      if (end && dayObj.fullDate > end) return false
-      return true
-    })
-
-    setFilteredDays(daysInRange.length > 0 ? daysInRange : calendarDays)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startDate, endDate, tripType]) // calendarDays is memoized and doesn't need to be in dependencies
 
   const handleReset = () => {
     setStartDate('')
@@ -221,39 +223,24 @@ export default function TravelPulse() {
     setError('')
 
     try {
-      const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
-      const response = await fetch(`${API_BASE}/api/travel-periods`, {
+      const response = await apiFetch('/api/travel-periods', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-          body: JSON.stringify({
+        body: JSON.stringify({
           startDate,
           endDate: tripType === 'one-way' ? startDate : endDate,
           tripType,
           departureAirport: departureAirport.trim() || null,
           arrivalAirport: arrivalAirport.trim() || null,
-          userId: user?.id || null
-        })
+          userId: user?.id || null,
+        }),
       })
 
       const data = await response.json()
 
       if (response.ok) {
         setSubmitted(true)
-        // Mark draft as submitted if exists
-        if (currentDraftId) {
-          try {
-            await fetch(`${API_BASE}/api/form-drafts/${currentDraftId}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: 'submitted' })
-            })
-          } catch (err) {
-            console.error('Failed to update draft status:', err)
-          }
-        }
-        // Reset form after 3 seconds
+        await markDraftSubmitted()
+        showToast('Travel period submitted successfully!')
         setTimeout(() => {
           setSubmitted(false)
           setStartDate('')
@@ -261,7 +248,6 @@ export default function TravelPulse() {
           setTripType('return')
           setDepartureAirport('')
           setArrivalAirport('')
-          setCurrentDraftId(null)
         }, 3000)
       } else {
         setError(data.error || 'Failed to submit travel period')
@@ -304,22 +290,24 @@ export default function TravelPulse() {
                 <label className="block text-sm font-medium text-white/90">
                   Select Travel Period
                 </label>
-                <div className="inline-flex rounded-full bg-white/10 p-1 border border-white/10">
+                <div className="travel-trip-toggle" role="group" aria-label="Trip type">
                   <button
                     type="button"
                     onClick={() => setTripType('one-way')}
-                    className={`px-4 py-2 rounded-full text-sm font-semibold transition ${
-                      tripType === 'one-way' ? 'bg-white text-navy shadow' : 'text-white/80 hover:text-white'
+                    className={`travel-trip-toggle__btn ${
+                      tripType === 'one-way' ? 'travel-trip-toggle__btn--active' : ''
                     }`}
+                    aria-pressed={tripType === 'one-way'}
                   >
                     One-way
                   </button>
                   <button
                     type="button"
                     onClick={() => setTripType('return')}
-                    className={`px-4 py-2 rounded-full text-sm font-semibold transition ${
-                      tripType === 'return' ? 'bg-white text-navy shadow' : 'text-white/80 hover:text-white'
+                    className={`travel-trip-toggle__btn ${
+                      tripType === 'return' ? 'travel-trip-toggle__btn--active' : ''
                     }`}
+                    aria-pressed={tripType === 'return'}
                   >
                     Return
                   </button>
@@ -360,7 +348,7 @@ export default function TravelPulse() {
               </div>
               {(startDate || endDate) && (
                 <div className="mt-2 text-xs text-white/60">
-                  Showing {filteredDays.length} day{filteredDays.length !== 1 ? 's' : ''} 
+                  {selectedRangeDayCount} day{selectedRangeDayCount !== 1 ? 's' : ''} in your selection
                   {startDate && endDate && ` (${startDate} to ${endDate})`}
                 </div>
               )}
@@ -439,7 +427,7 @@ export default function TravelPulse() {
                       <span>Progress: {calculateProgress()}%</span>
                       <button
                         type="button"
-                        onClick={saveDraft}
+                        onClick={() => saveDraft(false)}
                         disabled={saving}
                         className="text-teal hover:underline disabled:opacity-50"
                       >
@@ -467,6 +455,7 @@ export default function TravelPulse() {
               <Legend color="#38bdf8" label="Hotels" />
               <Legend color="#D4AF37" label="Packages" />
               <Legend color="#a78bfa" label="Visa Deals" />
+              <Legend color="#34d399" label="Travel Buddy" />
             </div>
             <div className="text-sm text-white/70 bg-white/5 px-3 py-2 rounded-lg border border-white/10">
               {tripType === 'one-way' ? 'One-way' : 'Return'}
@@ -480,69 +469,95 @@ export default function TravelPulse() {
               ))}
             </div>
 
-          {filteredDays.length === 0 ? (
-            <div className="text-center py-12 text-white/60">
-              <p>No deals available for the selected period.</p>
-              <button
-                onClick={handleReset}
-                className="mt-4 px-4 py-2 rounded-lg bg-teal hover:bg-teal-dark text-white text-sm"
-              >
-                View All Deals
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-7 gap-3">
-              {filteredDays.map((d, index) => {
+          <div className="grid grid-cols-7 gap-2 sm:gap-3 auto-rows-fr">
+              {calendarDays.map((d, index) => {
                 if (!d) {
-                  return <div key={`empty-${index}`} className="p-2" />
+                  return <div key={`empty-${index}`} className="min-h-[5.25rem]" aria-hidden />
                 }
-                
-                const deal = calendarDeals[d.date]
+
+                const dayDeals = calendarDeals[d.date] || []
+                const deal =
+                  dayDeals.find((item) => item.deal_type === 'travel_buddy') || dayDeals[0]
                 const dealType = deal?.deal_type || null
-                const rangeStart = startDate ? new Date(startDate) : null
-                const rangeEnd = tripType === 'return' && endDate ? new Date(endDate) : rangeStart
-                const isSelected = rangeStart && rangeEnd && 
-                  d.fullDate >= rangeStart && 
-                  d.fullDate <= rangeEnd
-                const isToday = d.date === new Date().toISOString().split('T')[0]
-                
+                const isSelected = isDayInSelectedRange(d)
+                const isToday = d.date === localDateKey(new Date())
+                const footerLabel = isSelected ? 'Selected' : isToday ? 'Today' : ''
+                const dealTitles = dayDeals
+                  .map((item) => item.title)
+                  .filter(Boolean)
+                  .join(' · ')
+                const cellTitle = [dealTitles, footerLabel].filter(Boolean).join(' — ')
+
                 return (
                   <motion.div
                     key={d.date}
-                    initial={{ opacity: 0, scale: 0.9 }}
+                    initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: index * 0.01 }}
-                    className={`flex flex-col items-center gap-2 p-2 rounded-lg transition-all ${
-                      isSelected ? 'bg-teal/20 ring-2 ring-teal' : 
-                      isToday ? 'bg-white/10 ring-1 ring-white/30' : 
-                      'hover:bg-white/5'
+                    transition={{ delay: Math.min(index * 0.008, 0.4) }}
+                    title={cellTitle || undefined}
+                    className={`flex min-h-[5.25rem] flex-col items-center justify-start p-1.5 sm:p-2 rounded-lg transition-colors ${
+                      isSelected
+                        ? 'bg-teal/20 ring-2 ring-teal'
+                        : isToday
+                          ? 'bg-white/10 ring-1 ring-white/30'
+                          : 'hover:bg-white/5'
                     }`}
                   >
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center border-2 ${
-                      dealType === 'flight' ? 'border-teal bg-teal/10' : 
-                      dealType === 'hotel' ? 'border-sky-400 bg-sky-400/10' : 
-                      dealType === 'package' ? 'border-gold bg-gold/10' : 
-                      dealType === 'visa' ? 'border-violet-400 bg-violet-400/10' :
-                      'border-white/20 bg-white/5'
-                    }`}>
-                      <span className={`text-sm font-medium ${isToday ? 'text-teal font-bold' : 'text-white'}`}>
+                    <div
+                      className={`w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-lg flex items-center justify-center border-2 ${
+                        dealType === 'flight'
+                          ? 'border-teal bg-teal/10'
+                          : dealType === 'hotel'
+                            ? 'border-sky-400 bg-sky-400/10'
+                            : dealType === 'package'
+                              ? 'border-gold bg-gold/10'
+                              : dealType === 'visa'
+                                ? 'border-violet-400 bg-violet-400/10'
+                                : dealType === 'travel_buddy'
+                                  ? 'border-emerald-400 bg-emerald-400/10'
+                                  : 'border-white/20 bg-white/5'
+                      }`}
+                    >
+                      <span
+                        className={`text-sm font-medium ${isToday ? 'text-teal font-bold' : 'text-white'}`}
+                      >
                         {d.day}
                       </span>
                     </div>
-                    {dealType && (
-                      <div className="text-xs text-white/70 capitalize">{dealType}</div>
-                    )}
-                    {isSelected && (
-                      <div className="text-xs text-teal font-semibold">Selected</div>
-                    )}
-                    {isToday && !dealType && (
-                      <div className="text-xs text-white/50">Today</div>
-                    )}
+
+                    <div className="mt-1.5 flex h-2.5 w-full items-center justify-center gap-0.5">
+                      {dayDeals.length > 0 ? (
+                        dayDeals.map((item) => (
+                          <span
+                            key={`${item.deal_type}-${item.id}`}
+                            className={`h-2 w-2 shrink-0 rounded-full ${DEAL_DOT_COLORS[item.deal_type] || 'bg-white/40'}`}
+                            aria-hidden
+                          />
+                        ))
+                      ) : (
+                        <span className="h-2 w-2" aria-hidden />
+                      )}
+                    </div>
+
+                    <div className="mt-1 flex h-4 w-full items-center justify-center">
+                      {footerLabel ? (
+                        <span
+                          className={`text-[10px] sm:text-xs leading-none ${
+                            isSelected ? 'font-semibold text-teal' : 'text-white/50'
+                          }`}
+                        >
+                          {footerLabel}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] leading-none opacity-0 select-none" aria-hidden>
+                          —
+                        </span>
+                      )}
+                    </div>
                   </motion.div>
                 )
               })}
             </div>
-          )}
 
         </div>
       </div>

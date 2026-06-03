@@ -15,6 +15,7 @@ const ALLOWED_TABLES = new Set([
   'trip_participants',
   'testimonials',
   'bank_details',
+  'admin_activity_logs',
 ])
 
 let pool

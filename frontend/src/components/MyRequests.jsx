@@ -15,6 +15,13 @@ export default function MyRequests({ onClose, onViewPayment }) {
     }
   }, [user, filter])
 
+  useEffect(() => {
+    if (!user) return
+    const onFocus = () => fetchRequests()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [user, filter])
+
   const fetchRequests = async () => {
     try {
       setLoading(true)
@@ -57,7 +64,13 @@ export default function MyRequests({ onClose, onViewPayment }) {
     return colors[status] || 'bg-gray-100 text-gray-800'
   }
 
-  const getStatusLabel = (status) => {
+  const getStatusLabel = (status, request) => {
+    if (request?.request_type === 'travel_buddy' && status === 'pending') {
+      return 'Awaiting admin approval'
+    }
+    if (request?.request_type === 'travel_buddy' && status === 'completed') {
+      return 'Approved — spot confirmed'
+    }
     const labels = {
       pending: 'Pending',
       in_progress: 'In Progress',
@@ -141,7 +154,7 @@ export default function MyRequests({ onClose, onViewPayment }) {
                         request.status === 'on_hold' ? 'bg-orange-600/20 text-orange-300' :
                         'bg-green-600/20 text-green-300'
                       }`}>
-                        {getStatusLabel(request.status)}
+                        {getStatusLabel(request.status, request)}
                       </span>
                       {(request.payment_status === 'awaiting_payment' || request.payment_status === 'payment_received') && (
                         <span className="px-2 py-1 rounded text-xs font-medium bg-teal/20 text-teal">

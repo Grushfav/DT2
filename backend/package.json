@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "seed": "node seed.js",
+    "seed:bank-details": "node scripts/seed-bank-details.js",
     "check:db": "node scripts/check-db.js",
     "test:connections": "node scripts/test-connections.js",
     "db:schema": "node scripts/apply-schema.js"

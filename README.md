@@ -1,4 +1,4 @@
-# BT2 Horizon
+# BT2
 
 Travel booking platform: React + Vite frontend and Express backend (Neon Postgres + Cloudflare R2).
 
@@ -80,4 +80,4 @@ npm run test           # frontend unit tests (Vitest)
 
 - Site images (logo, hero, about photo): `frontend/public/images/` (served at `/images/...`).
 - Package placeholder images: `frontend/public/assets/`.
-- Admin panel: `backend/admin.html` (served by the API when running).
+- Admin panel: `/admin` on the frontend (requires login with `role: admin`). Legacy `backend/admin.html` redirects to the frontend.

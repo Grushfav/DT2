@@ -31,7 +31,7 @@ COMMENT ON COLUMN requests.payment_info IS 'JSON object containing payment instr
   "amount": "500.00",
   "currency": "USD",
   "payment_method": "bank_transfer",
-  "account_name": "BT2 Horizon",
+  "account_name": "BT2",
   "account_number": "1234567890",
   "bank_name": "Bank of Jamaica",
   "instructions": "Please include request ID in payment reference",

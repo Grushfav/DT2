@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide explains how to update the bank account details displayed in the BT2 Horizon frontend.
+This guide explains how to update the bank account details displayed in the BT2 frontend.
 
 ## Current Bank Accounts
 

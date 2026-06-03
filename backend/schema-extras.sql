@@ -1,4 +1,4 @@
--- BT2 Horizon — run AFTER schema.sql on Neon (or any Postgres)
+-- BT2 — run AFTER schema.sql on Neon (or any Postgres)
 -- Neon Dashboard → SQL Editor → paste and Run
 
 -- Package columns (images, trip details, inclusions)
@@ -10,6 +10,17 @@ ALTER TABLE packages
 UPDATE packages
 SET images = CASE
   WHEN img IS NOT NULL AND img != '' THEN jsonb_build_array(img)
+  ELSE '[]'::jsonb
+END
+WHERE images IS NULL OR images = '[]'::jsonb;
+
+-- Travel trips: multiple images (similar to packages)
+ALTER TABLE travel_trips
+  ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb;
+
+UPDATE travel_trips
+SET images = CASE
+  WHEN image_url IS NOT NULL AND image_url != '' THEN jsonb_build_array(image_url)
   ELSE '[]'::jsonb
 END
 WHERE images IS NULL OR images = '[]'::jsonb;
@@ -80,6 +91,23 @@ CREATE INDEX IF NOT EXISTS idx_bank_details_active ON bank_details(active);
 ALTER TABLE bank_details ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read access on bank_details" ON bank_details
   FOR SELECT USING (active = true);
+
+-- Admin activity audit log
+CREATE TABLE IF NOT EXISTS admin_activity_logs (
+  id BIGSERIAL PRIMARY KEY,
+  admin_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  admin_email TEXT,
+  admin_name TEXT,
+  action TEXT NOT NULL CHECK (action IN ('create', 'update', 'delete', 'approve', 'reject')),
+  entity_type TEXT NOT NULL,
+  entity_id TEXT,
+  summary TEXT NOT NULL,
+  details JSONB,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_activity_logs_created ON admin_activity_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_activity_logs_entity ON admin_activity_logs(entity_type, created_at DESC);
 
 CREATE TRIGGER update_bank_details_updated_at
   BEFORE UPDATE ON bank_details

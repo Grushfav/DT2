@@ -1,4 +1,4 @@
--- BT2 Horizon Database Schema (PostgreSQL / Neon)
+-- BT2 Database Schema (PostgreSQL / Neon)
 -- Run this SQL in the Neon SQL Editor (or any Postgres client) to create the tables
 
 -- Posts table
@@ -174,7 +174,8 @@ CREATE POLICY "Allow public to read own session messages" ON chat_messages
 CREATE TABLE IF NOT EXISTS calendar_deals (
   id BIGSERIAL PRIMARY KEY,
   deal_date DATE NOT NULL UNIQUE,
-  deal_type TEXT NOT NULL CHECK (deal_type IN ('flight', 'hotel', 'package', 'visa')),
+  deal_end_date DATE,
+  deal_type TEXT NOT NULL CHECK (deal_type IN ('flight', 'hotel', 'package', 'visa', 'travel_buddy')),
   title TEXT,
   description TEXT,
   discount_percent INTEGER,
@@ -276,6 +277,7 @@ CREATE TABLE IF NOT EXISTS travel_trips (
   current_participants INTEGER DEFAULT 0,
   price_per_person TEXT,
   image_url TEXT,
+  images JSONB DEFAULT '[]'::jsonb,
   itinerary JSONB DEFAULT '[]'::jsonb, -- Array of itinerary items
   included JSONB DEFAULT '[]'::jsonb, -- Array of what's included
   requirements TEXT, -- Age, fitness level, etc.

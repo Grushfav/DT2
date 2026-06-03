@@ -100,6 +100,18 @@ async function seed() {
       console.log('Destinations already exist:', existingDestinations.length)
     }
 
+    const existingBankDetails = await db.all('bank_details')
+    const activeBankDetails = existingBankDetails.filter((b) => b.active)
+    if (activeBankDetails.length === 0) {
+      const { DEFAULT_BANK_DETAILS } = require('./lib/defaultBankDetails')
+      for (const detail of DEFAULT_BANK_DETAILS) {
+        const inserted = await db.insert('bank_details', { ...detail, active: true })
+        console.log('Created bank account:', inserted.bank_name, `(${inserted.currency})`)
+      }
+    } else {
+      console.log('Bank details already exist:', activeBankDetails.length, 'active account(s)')
+    }
+
     console.log('Seed complete!')
     process.exit(0)
   } catch (error) {

@@ -99,7 +99,7 @@ export default function TestimonialModal({ open, onClose }) {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-bold">Share Your Experience</h2>
-                <p className="text-sm text-slate-300 mt-1">Help others discover BT2 Horizon</p>
+                <p className="text-sm text-slate-300 mt-1">Help others discover BT2</p>
               </div>
               <button
                 onClick={onClose}
@@ -200,7 +200,7 @@ export default function TestimonialModal({ open, onClose }) {
                     rows={6}
                     minLength={20}
                     className="w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/50 focus:ring-2 focus:ring-teal focus:border-teal resize-none"
-                    placeholder="Share your experience with BT2 Horizon... (minimum 20 characters)"
+                    placeholder="Share your experience with BT2... (minimum 20 characters)"
                   />
                   <p className="text-xs text-slate-400 mt-1">
                     {formData.text.length} / 20 characters minimum

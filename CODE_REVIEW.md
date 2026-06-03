@@ -1,8 +1,8 @@
-# Code Review - BT2 Horizon Prototype
+# Code Review - BT2 Prototype
 
 **Date:** 2024  
 **Reviewer:** AI Code Review  
-**Project:** BT2 Horizon Travel Booking Platform
+**Project:** BT2 Travel Booking Platform
 
 ## Executive Summary
 

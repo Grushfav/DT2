@@ -1,0 +1,744 @@
+<div class="admin-app">
+      <aside class="admin-rail" id="adminSidebar" aria-label="Main navigation">
+        <div class="rail-brand">
+          <div class="rail-brand-mark">
+            <img src="/images/bt2_logo.png" alt="BT2" class="rail-logo" width="44" height="44" />
+            <div class="rail-brand-text">
+              <h1>Control Room</h1>
+              <span>BT2 Admin</span>
+            </div>
+          </div>
+        </div>
+        <nav class="rail-nav">
+          <button type="button" class="sidebar-link active" data-view="dashboard" onclick="showView('dashboard')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></span>
+            <span class="nav-label">Dashboard</span>
+          </button>
+          <div class="nav-group-label">Inbox</div>
+          <button type="button" class="sidebar-link" data-view="chat" onclick="showView('chat')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+            <span class="nav-label">Live Chat</span>
+            <span class="nav-badge" id="badgeChat">0</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="requests" onclick="showView('requests')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
+            <span class="nav-label">Requests</span>
+            <span class="nav-badge" id="badgeRequests">0</span>
+          </button>
+          <div class="nav-group-label">Content</div>
+          <button type="button" class="sidebar-link" data-view="packages" onclick="showView('packages')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+            <span class="nav-label">Packages</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="trips" onclick="showView('trips')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span>
+            <span class="nav-label">Travel Buddy</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="calendar" onclick="showView('calendar')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+            <span class="nav-label">Calendar Deals</span>
+          </button>
+          <div class="nav-group-label">Marketing</div>
+          <button type="button" class="sidebar-link" data-view="crazy-deals" onclick="showView('crazy-deals')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
+            <span class="nav-label">Crazy Deals</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="destinations" onclick="showView('destinations')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span class="nav-label">Destinations</span>
+          </button>
+          <div class="nav-group-label">Community</div>
+          <button type="button" class="sidebar-link" data-view="testimonials" onclick="showView('testimonials')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
+            <span class="nav-label">Testimonials</span>
+            <span class="nav-badge" id="badgeTestimonials">0</span>
+          </button>
+          <div class="nav-group-label">System</div>
+          <button type="button" class="sidebar-link" data-view="users" onclick="showView('users')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span class="nav-label">Users</span>
+          </button>
+          <button type="button" class="sidebar-link" data-view="activity" onclick="showView('activity')">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span>
+            <span class="nav-label">Activity Log</span>
+          </button>
+        </nav>
+        <div class="rail-footer">
+          <button type="button" class="btn-view-site" onclick="goToPublicSite()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Back to website
+          </button>
+          <button type="button" class="btn-signout" onclick="handleLogout()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div class="admin-workspace">
+        <header class="admin-topbar">
+          <div>
+            <button type="button" class="btn-mobile-nav" id="btnMobileNav" aria-label="Open menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <h2 class="topbar-title" id="topbarTitle">Dashboard</h2>
+            <p class="topbar-subtitle" id="topbarSubtitle">Platform overview and quick actions</p>
+          </div>
+          <div class="topbar-actions">
+            <div class="admin-mode-toggle" role="group" aria-label="Switch between website and admin">
+              <button type="button" class="mode-toggle-btn" onclick="goToPublicSite()">Website</button>
+              <button type="button" class="mode-toggle-btn active" aria-current="page">Admin</button>
+            </div>
+            <div class="topbar-status">Connected</div>
+          </div>
+        </header>
+
+        <main class="admin-main">
+          <div id="view-dashboard" class="admin-view active">
+            <div class="dashboard-hero">
+              <p>Welcome back. Here’s what’s happening across BT2 today.</p>
+            </div>
+            <div class="stats-grid" id="statsGrid">
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('packages')" onkeydown="if(event.key==='Enter')showView('packages')">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg></div>
+                <div class="number" id="statPackages">—</div>
+                <div class="label">Packages</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('requests')" onkeydown="if(event.key==='Enter')showView('requests')">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div>
+                <div class="number" id="statRequests">—</div>
+                <div class="label">Pending requests</div>
+                <div class="stat-card-meta" id="statRequestsMeta"></div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('trips')" onkeydown="if(event.key==='Enter')showView('trips')">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+                <div class="number" id="statTrips">—</div>
+                <div class="label">Travel trips</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('chat')" onkeydown="if(event.key==='Enter')showView('chat')">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+                <div class="number" id="statChatSessions">—</div>
+                <div class="label">Chat sessions</div>
+              </div>
+              <div class="stat-card" role="button" tabindex="0" onclick="showView('testimonials')" onkeydown="if(event.key==='Enter')showView('testimonials')">
+                <div class="stat-card-icon stat-card-icon--gold"><svg viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+                <div class="number" id="testimonialsCount">—</div>
+                <div class="label">Testimonials</div>
+              </div>
+            </div>
+            <div class="panel-section">
+              <div class="panel-section-title">Quick actions</div>
+              <div class="dashboard-quick">
+                <button type="button" class="quick-action" onclick="showView('packages')">
+                  <span class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+                  <div><strong>New package</strong><span>Manage featured trips</span></div>
+                </button>
+                <button type="button" class="quick-action" onclick="showView('requests')">
+                  <span class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
+                  <div><strong>Review requests</strong><span>Leads & submissions</span></div>
+                </button>
+                <button type="button" class="quick-action" onclick="showView('chat')">
+                  <span class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+                  <div><strong>Open inbox</strong><span>Live customer chat</span></div>
+                </button>
+                <button type="button" class="quick-action" onclick="showView('crazy-deals')">
+                  <span class="stat-card-icon stat-card-icon--gold"><svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
+                  <div><strong>Promo deals</strong><span>Crazy deals carousel</span></div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-chat" class="admin-view">
+            <div class="view-header">
+              <h2>Live Chat</h2>
+              <p>Support conversations with customers</p>
+            </div>
+            <div id="chatDock" class="chat-dock">
+              <div id="chatSidebar" class="chat-panel">
+                <div id="chatExpanded" class="chat-panel__expanded">
+                  <div class="chat-panel__grid">
+                    <aside class="chat-panel__conversations">
+                      <div class="chat-panel__conversations-header">
+                        <span>Active Conversations</span>
+                        <span id="chatTabBadge" class="chat-panel__badge" style="display: none;">0</span>
+                      </div>
+                      <div id="chatConversationsView" class="chat-sidebar-content">
+                        <div id="chatConversationsList"></div>
+                      </div>
+                    </aside>
+                    <section class="chat-panel__thread">
+                      <div id="chatChatView" class="chat-sidebar-content">
+                        <div id="chatMessages" class="chat-panel__messages"></div>
+                      </div>
+                      <div class="chat-quick-replies">
+                        <div class="chat-panel__section-label">Quick Replies</div>
+                        <div id="chatQuickReplies"></div>
+                      </div>
+                      <div class="chat-input-area">
+                        <form id="chatInputForm" class="chat-input-form">
+                          <input type="text" id="chatInput" class="chat-input" placeholder="Type your message..." />
+                          <button type="submit" class="chat-panel__send">Send</button>
+                        </form>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+                <!-- Legacy nodes kept for unread / JS compatibility -->
+                <div id="chatCollapsed" style="display: none;" aria-hidden="true"></div>
+                <div id="chatUnreadExpanded" style="display: none;" aria-hidden="true">
+                  <span id="chatUnreadCountExpanded" style="display: none;">0</span>
+                </div>
+                <div id="chatUnreadCollapsed" style="display: none;" aria-hidden="true">
+                  <span id="chatUnreadCountCollapsed" style="display: none;">0</span>
+                </div>
+                <button type="button" id="chatTabConversations" style="display: none;" aria-hidden="true"></button>
+                <button type="button" id="chatTabChat" style="display: none;" aria-hidden="true"></button>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-users" class="admin-view">
+            <div class="view-header">
+              <h2>User Management</h2>
+              <p>Registered accounts and profiles</p>
+            </div>
+          <div class="card" id="section-users">
+            <div id="usersSection" class="section-content">
+              <div class="row">
+                <div>
+                <label>Search users</label>
+                <input 
+                  type="text" 
+                  id="userSearchFilter" 
+                  placeholder="Name, email, or phone..." 
+                  oninput="fetchUsers()"
+                />
+                </div>
+                <div>
+                <label>Filter by field</label>
+                <select id="userFieldFilter" onchange="fetchUsers()">
+                  <option value="">All Fields</option>
+                  <option value="first_name">First Name</option>
+                  <option value="last_name">Last Name</option>
+                  <option value="email">Email</option>
+                  <option value="phone">Phone</option>
+                </select>
+                </div>
+              </div>
+              <p class="admin-section-hint">Browse registered users below. Click <strong>Create Admin</strong> to add a new administrator who can access this panel.</p>
+              <div class="btn-group admin-section-actions">
+                <button type="button" id="showCreateAdminForm">✨ Create Admin</button>
+                <button type="button" id="refreshUsers" class="btn-secondary">🔄 Refresh Users</button>
+              </div>
+              <div id="adminUserFormPanel" class="admin-form-panel" hidden>
+                <div class="admin-form-panel__head">
+                  <div>
+                    <h4 id="adminUserFormTitle">New admin user</h4>
+                    <p id="adminUserFormHint" class="field-hint">They can sign in at /admin with this email and password.</p>
+                  </div>
+                  <button type="button" id="cancelAdminUserForm" class="btn-secondary">Cancel</button>
+                </div>
+                <div class="row">
+                  <input id="adminUserFirstName" placeholder="First name" />
+                  <input id="adminUserLastName" placeholder="Last name" />
+                </div>
+                <input id="adminUserEmail" type="email" placeholder="Email address" style="margin-top: 12px;" />
+                <input id="adminUserPhone" type="tel" placeholder="Phone (optional)" style="margin-top: 12px;" />
+                <div class="row" style="margin-top: 12px;">
+                  <input id="adminUserPassword" type="password" placeholder="Password (min 8 characters)" autocomplete="new-password" />
+                  <input id="adminUserPasswordConfirm" type="password" placeholder="Confirm password" autocomplete="new-password" />
+                </div>
+                <div class="btn-group">
+                  <button type="button" id="saveAdminUser">💾 Create Admin User</button>
+                </div>
+              </div>
+              <div id="usersList">
+                <div class="empty-state">
+                  <div class="spinner"></div>
+                  <p style="margin-top: 12px;">Loading users...</p>
+                </div>
+              </div>
+              <div id="userDetails" style="margin-top: 16px; padding: 16px; background: rgba(255,255,255,0.03); border-radius: 8px; display: none; border: 1px solid rgba(15, 183, 164, 0.2);">
+                <h4 style="margin-top: 0; margin-bottom: 16px; color: #0FB7A4; font-size: 16px;">User Details</h4>
+                <div id="userDetailsContent"></div>
+                <div class="btn-group" style="margin-top: 16px;">
+                  <button class="btn-secondary" id="cancelUserView" onclick="document.getElementById('userDetails').style.display='none'">Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <div id="view-activity" class="admin-view">
+            <div class="view-header">
+              <h2>Activity Log</h2>
+              <p>Audit trail of admin actions — creates, updates, approvals, and deletes</p>
+            </div>
+          <div class="card" id="section-activity">
+            <div id="activitySection" class="section-content">
+              <div class="row">
+                <div>
+                  <label>Filter by type</label>
+                  <select id="activityEntityFilter" onchange="fetchActivityLog()">
+                    <option value="">All types</option>
+                    <option value="admin_user">Admin users</option>
+                    <option value="package">Packages</option>
+                    <option value="travel_trip">Travel Buddy</option>
+                    <option value="calendar_deal">Calendar deals</option>
+                    <option value="crazy_deal">Crazy deals</option>
+                    <option value="destination">Destinations</option>
+                    <option value="testimonial">Testimonials</option>
+                    <option value="request">Requests</option>
+                    <option value="trip_participant">Trip join requests</option>
+                    <option value="chat">Live chat</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Filter by action</label>
+                  <select id="activityActionFilter" onchange="fetchActivityLog()">
+                    <option value="">All actions</option>
+                    <option value="create">Create</option>
+                    <option value="update">Update</option>
+                    <option value="delete">Delete</option>
+                    <option value="approve">Approve</option>
+                    <option value="reject">Reject</option>
+                  </select>
+                </div>
+              </div>
+              <div class="btn-group admin-section-actions">
+                <button type="button" id="refreshActivity" class="btn-secondary">🔄 Refresh</button>
+              </div>
+              <div id="activityList" style="margin-top: 16px;"></div>
+            </div>
+          </div>
+          </div>
+
+          <div id="view-requests" class="admin-view">
+            <div class="view-header">
+              <h2>Requests & Submissions</h2>
+              <p>Booking leads and form submissions</p>
+            </div>
+          <div class="card" id="section-requests">
+        <div id="requestsSection" class="section-content">
+          <div style="margin-bottom: 12px;">
+            <label>Filter by Status</label>
+            <select id="requestStatusFilter" style="margin-top: 4px;" onchange="fetchRequests()">
+              <option value="">All Requests</option>
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="on_hold">On Hold</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+          <div id="requestsList" style="max-height: 500px; overflow-y: auto; background: rgba(255,255,255,0.05); padding: 16px; border-radius: 12px; margin-bottom: 16px; min-height: 120px; border: 1px solid rgba(15,183,164,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 12px;">
+            <div class="empty-state">
+              <div class="spinner"></div>
+              <p style="margin-top: 12px;">Loading requests...</p>
+            </div>
+          </div>
+          <div id="requestDetails" style="margin-top: 16px; padding: 18px; background: rgba(255,255,255,0.06); border-radius: 12px; display: none; border: 1px solid rgba(15, 183, 164, 0.3); box-shadow: 0 8px 24px rgba(0,0,0,0.25);">
+            <h4 style="margin-top: 0; margin-bottom: 16px; color: #0FB7A4; font-size: 16px;">Request Details</h4>
+            <div id="requestDetailsContent"></div>
+            <div style="margin-top: 16px;">
+              <label>Status</label>
+              <select id="requestStatusUpdate" style="margin-top: 4px;">
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="on_hold">On Hold</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+            <div style="margin-top: 12px;">
+              <label>Admin Notes</label>
+              <textarea id="requestAdminNotes" rows="3" style="margin-top: 4px;" placeholder="Add notes about this request..."></textarea>
+            </div>
+            <div style="margin-top: 16px; padding: 12px; background: rgba(15, 183, 164, 0.1); border-radius: 8px; border: 1px solid rgba(15, 183, 164, 0.3);">
+              <h5 style="margin-top: 0; margin-bottom: 12px; color: #0FB7A4; font-size: 14px;">💳 Payment Management</h5>
+              <div style="margin-bottom: 12px;">
+                <label>Payment Status</label>
+                <select id="requestPaymentStatus" style="margin-top: 4px;">
+                  <option value="pending">Pending</option>
+                  <option value="awaiting_payment">Awaiting Payment</option>
+                  <option value="payment_received">Payment Received (User Claimed)</option>
+                  <option value="payment_confirmed">Payment Confirmed</option>
+                  <option value="no_payment_required">No Payment Required</option>
+                </select>
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label>Payment Amount</label>
+                <input type="text" id="paymentAmount" placeholder="e.g. 500.00" style="margin-top: 4px;" />
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label>Payment Method</label>
+                <select id="paymentMethod" style="margin-top: 4px;">
+                  <option value="bank_transfer">Bank Transfer</option>
+                  <option value="credit_card">Credit Card</option>
+                  <option value="cash">Cash</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="btn-group" style="margin-top: 12px;">
+                <button id="updatePaymentInfo" class="btn-secondary">💾 Update Payment Info</button>
+                <button id="confirmPayment" style="background: #10b981; color: white;">✅ Confirm Payment Received</button>
+              </div>
+            </div>
+            <div class="btn-group" style="margin-top: 16px;">
+              <button id="updateRequestStatus">💾 Update Status</button>
+              <button class="btn-secondary" id="cancelRequestEdit" onclick="document.getElementById('requestDetails').style.display='none'">Cancel</button>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button id="refreshRequests">🔄 Refresh Requests</button>
+          </div>
+        </div>
+      </div>
+          </div>
+
+          <div id="view-packages" class="admin-view">
+            <div class="view-header">
+              <h2>Feature Packages</h2>
+              <p>Create and manage travel packages</p>
+            </div>
+          <div class="card" id="section-packages">
+          <div id="packagesPanel" class="section-content">
+            <p class="admin-section-hint">Browse your packages below. Click <strong>Create New</strong> to add a package, or select one from the list to edit.</p>
+            <div class="btn-group admin-section-actions">
+              <button type="button" id="showCreatePkgForm">✨ Create New</button>
+              <button type="button" id="deletePkg" class="btn-danger">🗑️ Delete Selected</button>
+              <button type="button" id="refreshPkgs" class="btn-secondary">🔄 Refresh</button>
+            </div>
+            <div id="packagesList" style="margin-top: 16px;"></div>
+
+            <div id="packageFormPanel" class="admin-form-panel" hidden>
+              <div class="admin-form-panel__head">
+                <div>
+                  <h4 id="packageFormTitle">New package</h4>
+                  <p id="packageFormHint" class="field-hint">Fill in the details and upload at least one image.</p>
+                </div>
+                <button type="button" id="cancelPkgForm" class="btn-secondary">Cancel</button>
+              </div>
+            <div class="row">
+              <input id="pkgCode" placeholder="Code e.g. BT2-GRE-01" />
+              <input id="pkgTitle" placeholder="Title" />
+            </div>
+            <div class="row">
+              <input id="pkgNights" type="number" placeholder="Nights" />
+              <input id="pkgPrice" placeholder="Price" />
+            </div>
+            <label style="margin-top: 12px; display: block;">Package Inclusions</label>
+            <div class="inclusion-grid">
+              <label>
+                <input type="checkbox" id="pkgIncludesFlights" />
+                <span>Flights</span>
+              </label>
+              <label>
+                <input type="checkbox" id="pkgIncludesHotel" checked />
+                <span>Hotel</span>
+              </label>
+              <label>
+                <input type="checkbox" id="pkgIncludesMeal" />
+                <span>Meal</span>
+              </label>
+              <label>
+                <input type="checkbox" id="pkgIncludesVehicle" />
+                <span>Vehicle</span>
+              </label>
+            </div>
+            <label style="margin-top: 12px; display: block;">Trip Details</label>
+            <textarea id="pkgTripDetails" rows="6" placeholder="Enter detailed trip information: itinerary, inclusions, exclusions, important notes, etc." style="margin-top: 6px; width: 100%; resize: vertical;"></textarea>
+            <label style="margin-top: 12px; display: block;">Package Images (minimum 1, recommended 7+)</label>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
+              <input type="file" id="pkgImages" accept="image/*" multiple style="flex: 1;" />
+              <button type="button" id="addMoreImages" class="btn-secondary">➕ Add More</button>
+            </div>
+            <p class="field-hint">Tip: Hold Ctrl (Windows) or Cmd (Mac) to select multiple files at once</p>
+            <div id="pkgImagePreview" style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
+            <div id="pkgCurrentImages" style="margin-top: 12px;"></div>
+            <div class="btn-group">
+              <button type="button" id="savePkg">💾 Save Package</button>
+            </div>
+            </div>
+          </div>
+          </div>
+          </div>
+
+          <div id="view-trips" class="admin-view">
+            <div class="view-header">
+              <h2>Travel Buddy</h2>
+              <p>Group trips and shared travel experiences</p>
+            </div>
+          <div class="card" id="section-trips">
+          <div id="tripsPanel" class="section-content">
+            <p class="admin-section-hint">Browse trips below. Click <strong>Create New</strong> to add a trip, or select one to edit and manage join requests.</p>
+            <div class="btn-group admin-section-actions">
+              <button type="button" id="showCreateTripForm">✨ Create New</button>
+              <button type="button" id="deleteTrip" class="btn-danger">🗑️ Delete Selected</button>
+              <button type="button" id="refreshTrips" class="btn-secondary">🔄 Refresh</button>
+            </div>
+            <div id="tripsList" style="margin-top: 16px;"></div>
+
+            <div id="tripFormPanel" class="admin-form-panel" hidden>
+              <div class="admin-form-panel__head">
+                <div>
+                  <h4 id="tripFormTitle">New trip</h4>
+                  <p id="tripFormHint" class="field-hint">Fill in trip details and upload at least one image.</p>
+                </div>
+                <button type="button" id="cancelTripForm" class="btn-secondary">Cancel</button>
+              </div>
+            <div class="row">
+              <input id="tripTitle" placeholder="Trip Title" />
+              <input id="tripDestination" placeholder="Destination" />
+            </div>
+            <div class="row">
+              <input id="tripCountry" placeholder="Country" />
+              <input id="tripPrice" placeholder="Price per person" />
+            </div>
+            <div class="row">
+              <input type="date" id="tripStartDate" placeholder="Start Date" />
+              <input type="date" id="tripEndDate" placeholder="End Date" />
+            </div>
+            <div class="row">
+              <input type="number" id="tripMaxParticipants" placeholder="Max Participants" value="10" />
+            </div>
+            <label style="margin-top: 12px; display: block;">Trip Images (minimum 1, recommended 3+)</label>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
+              <input type="file" id="tripImages" accept="image/*" multiple style="flex: 1;" />
+              <button type="button" id="addMoreTripImages" class="btn-secondary">➕ Add More</button>
+            </div>
+            <p class="field-hint">Tip: Hold Ctrl (Windows) or Cmd (Mac) to select multiple files at once</p>
+            <div id="tripImagePreview" style="margin-top: 12px;"></div>
+            <div id="tripCurrentImages" style="margin-top: 12px;"></div>
+            <textarea id="tripDescription" placeholder="Description" rows="3" style="margin-top: 12px;"></textarea>
+            <textarea id="tripRequirements" placeholder="Requirements (age, fitness, etc.)" rows="2" style="margin-top: 12px;"></textarea>
+            <label style="margin-top: 12px; display: block;">Itinerary (one per line, format: Day X - Activity)</label>
+            <textarea id="tripItinerary" placeholder="Day 1 - Arrival and welcome dinner&#10;Day 2 - City tour&#10;Day 3 - Beach day" rows="5" style="margin-top: 6px;"></textarea>
+            <label style="margin-top: 12px; display: block;">What's Included (one per line)</label>
+            <textarea id="tripIncluded" placeholder="Accommodation&#10;Breakfast&#10;Airport transfers" rows="4" style="margin-top: 6px;"></textarea>
+            <div class="btn-group">
+              <button type="button" id="saveTrip">💾 Save Trip</button>
+            </div>
+            <div id="tripParticipantsPanel" style="display:none; margin-top: 20px; padding: 16px; background: rgba(255,255,255,0.04); border-radius: 12px; border: 1px solid rgba(62,232,214,0.25);">
+              <h4 style="margin: 0 0 8px; color: #3ee8d6; font-size: 15px;">Join requests</h4>
+              <p style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">Approve or reject travelers who requested to join this trip.</p>
+              <div id="tripParticipantsList"></div>
+            </div>
+            </div>
+          </div>
+          </div>
+          </div>
+
+          <div id="view-calendar" class="admin-view">
+            <div class="view-header">
+              <h2>Calendar Deals</h2>
+              <p>Get away! — deals by date on the calendar</p>
+            </div>
+          <div class="card" id="section-calendar">
+          <div id="calendarPanel" class="section-content">
+            <p class="admin-section-hint">Calendar deals appear below. Click <strong>Create New</strong> to assign a deal to a date, or select one to edit.</p>
+            <div class="btn-group admin-section-actions">
+              <button type="button" id="showCreateCalDealForm">✨ Create New</button>
+              <button type="button" id="deleteCalDeal" class="btn-danger">🗑️ Delete Selected</button>
+              <button type="button" id="refreshCalDeals" class="btn-secondary">🔄 Refresh</button>
+            </div>
+            <div id="calDealsList" style="margin-top: 16px;"></div>
+
+            <div id="calDealFormPanel" class="admin-form-panel" hidden>
+              <div class="admin-form-panel__head">
+                <div>
+                  <h4 id="calDealFormTitle">New calendar deal</h4>
+                  <p id="calDealFormHint" class="field-hint">Pick a date and deal type, then save.</p>
+                </div>
+                <button type="button" id="cancelCalDealForm" class="btn-secondary">Cancel</button>
+              </div>
+            <div class="row">
+              <input type="date" id="calDealDate" placeholder="Start Date" title="Start date" />
+              <input type="date" id="calDealEndDate" placeholder="End Date (optional)" title="End date — leave blank for single day" />
+              <select id="calDealType">
+                <option value="">Select Deal Type</option>
+                <option value="flight">Flight</option>
+                <option value="hotel">Hotel</option>
+                <option value="package">Package</option>
+                <option value="visa">Visa Deal</option>
+                <option value="travel_buddy">Travel Buddy (manual)</option>
+              </select>
+            </div>
+            <input id="calDealTitle" placeholder="Title (optional)" style="margin-top: 12px;" />
+            <textarea id="calDealDescription" placeholder="Description (optional)" rows="2" style="margin-top: 12px;"></textarea>
+            <div class="row" style="margin-top: 12px;">
+              <input type="number" id="calDealDiscount" placeholder="Discount % (optional)" />
+              <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                <input type="checkbox" id="calDealActive" checked />
+                <span>Active</span>
+              </label>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="saveCalDeal">💾 Save Deal</button>
+            </div>
+            </div>
+          </div>
+          </div>
+          </div>
+
+          <div id="view-crazy-deals" class="admin-view">
+            <div class="view-header">
+              <h2>Crazy Deals</h2>
+              <p>Promotional homepage deals</p>
+            </div>
+        <div class="card" id="section-crazy-deals">
+          <div id="crazyDealsSection" class="section-content">
+            <p class="admin-section-hint">Homepage promo deals are listed below. Click <strong>Create New</strong> to add one, or select a deal to edit.</p>
+            <div class="btn-group admin-section-actions">
+              <button type="button" id="showCreateCrazyDealForm">✨ Create New</button>
+              <button type="button" id="deleteCrazyDeal" class="btn-danger">🗑️ Delete Selected</button>
+              <button type="button" id="refreshCrazyDeals" class="btn-secondary">🔄 Refresh</button>
+            </div>
+            <div id="crazyDealsList" style="margin-top: 16px;"></div>
+
+            <div id="crazyDealFormPanel" class="admin-form-panel" hidden>
+              <div class="admin-form-panel__head">
+                <div>
+                  <h4 id="crazyDealFormTitle">New crazy deal</h4>
+                  <p id="crazyDealFormHint" class="field-hint">Set title, discount, and end date for the homepage banner.</p>
+                </div>
+                <button type="button" id="cancelCrazyDealForm" class="btn-secondary">Cancel</button>
+              </div>
+            <input id="crazyDealTitle" placeholder="Title (e.g. Santorini)" />
+            <input id="crazyDealSubtitle" placeholder="Subtitle (e.g. Limited seats • Book now)" style="margin-top: 12px;" />
+            <div class="row" style="margin-top: 12px;">
+              <input id="crazyDealDiscount" type="number" placeholder="Discount % (e.g. 40)" />
+              <input id="crazyDealEndDate" type="datetime-local" placeholder="End Date" />
+            </div>
+            <label style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
+              <input id="crazyDealActive" type="checkbox" checked />
+              <span>Active</span>
+            </label>
+            <div class="btn-group">
+              <button type="button" id="saveCrazyDeal">💾 Save Deal</button>
+            </div>
+            </div>
+          </div>
+        </div>
+          </div>
+
+          <div id="view-destinations" class="admin-view">
+            <div class="view-header">
+              <h2>Affordable Destinations</h2>
+              <p>Fly list destinations for the homepage</p>
+            </div>
+        <div class="card" id="section-destinations">
+          <div id="destinationsSection" class="section-content">
+            <div class="toolbar">
+              <div style="flex:1; min-width: 200px;">
+                <label>Search</label>
+                <input id="destSearch" placeholder="Search by country or city..." oninput="fetchDests()" />
+              </div>
+              <div style="width: 180px;">
+                <label>Status</label>
+                <select id="destStatusFilter" style="margin-top:4px;" onchange="fetchDests()">
+                  <option value="">All</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div class="btn-group" style="margin-top:0">
+                <button type="button" id="refreshDests" class="btn-secondary">🔄 Refresh</button>
+              </div>
+            </div>
+            <p class="admin-section-hint">Fly-list destinations for the homepage. Click <strong>Create New</strong> or select one to edit.</p>
+            <div class="btn-group admin-section-actions">
+              <button type="button" id="showCreateDestForm">✨ Create New</button>
+              <button type="button" id="deleteDest" class="btn-danger">🗑️ Delete Selected</button>
+            </div>
+            <div id="destsList" style="margin-top: 16px;"></div>
+
+            <div id="destFormPanel" class="admin-form-panel" hidden>
+              <div class="admin-form-panel__head">
+                <div>
+                  <h4 id="destFormTitle">New destination</h4>
+                  <p id="destFormHint" class="field-hint">Country, city, price, and display order.</p>
+                </div>
+                <button type="button" id="cancelDestForm" class="btn-secondary">Cancel</button>
+              </div>
+            <div class="row">
+              <input id="destCountry" placeholder="Country" />
+              <input id="destCity" placeholder="City" />
+            </div>
+            <div class="row" style="margin-top: 12px;">
+              <input id="destPrice" placeholder="Price (e.g. $399)" />
+              <input id="destOrder" type="number" placeholder="Display Order" />
+            </div>
+            <label style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
+              <input id="destActive" type="checkbox" checked />
+              <span>Active</span>
+            </label>
+            <div class="btn-group">
+              <button type="button" id="saveDest">💾 Save Destination</button>
+            </div>
+            </div>
+          </div>
+        </div>
+          </div>
+
+          <div id="view-testimonials" class="admin-view">
+            <div class="view-header">
+              <h2>Testimonials</h2>
+              <p>Review and approve customer testimonials</p>
+            </div>
+      <div class="card" id="section-testimonials">
+        <div id="testimonialsSection" class="section-content">
+          <div class="toolbar">
+            <div style="flex:1; min-width: 200px;">
+              <label>Search</label>
+              <input id="testimonialSearch" placeholder="Search by name, email, text..." oninput="fetchTestimonials()" />
+            </div>
+            <div style="width: 200px;">
+              <label>Status</label>
+              <select id="testimonialStatusFilter" style="margin-top: 4px;" onchange="fetchTestimonials()">
+                <option value="">All</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div class="btn-group" style="margin-top: 0;">
+              <button id="refreshTestimonials" class="btn-secondary">🔄 Refresh</button>
+            </div>
+          </div>
+          <div id="testimonialsList" style="max-height: 500px; overflow-y: auto; background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; margin-bottom: 12px; min-height: 100px;">
+            <div class="empty-state">
+              <div class="spinner"></div>
+              <p style="margin-top: 12px;">Loading testimonials...</p>
+            </div>
+          </div>
+          <div id="testimonialDetails" style="margin-top: 16px; padding: 16px; background: rgba(255,255,255,0.03); border-radius: 8px; display: none; border: 1px solid rgba(15, 183, 164, 0.2);">
+            <h4 style="margin-top: 0; margin-bottom: 16px; color: #0FB7A4; font-size: 16px;">Testimonial Details</h4>
+            <div id="testimonialDetailsContent"></div>
+            <div style="margin-top: 16px;">
+              <label>Status</label>
+              <select id="testimonialStatusUpdate" style="margin-top: 4px;">
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div style="margin-top: 12px;">
+              <label>Admin Notes</label>
+              <textarea id="testimonialAdminNotes" rows="3" style="margin-top: 4px;" placeholder="Add notes about this testimonial..."></textarea>
+            </div>
+            <div class="btn-group" style="margin-top: 16px;">
+              <button id="updateTestimonialStatus">💾 Update Status</button>
+              <button id="approveTestimonial" style="background: #10b981; color: white;">✅ Approve</button>
+              <button id="rejectTestimonial" style="background: #ef4444; color: white;">❌ Reject</button>
+              <button id="deleteTestimonial" class="btn-danger">🗑️ Delete</button>
+              <button class="btn-secondary" id="cancelTestimonialEdit" onclick="document.getElementById('testimonialDetails').style.display='none'">Cancel</button>
+              <button id="refreshTestimonialsBottom" class="btn-secondary">🔄 Refresh</button>
+            </div>
+          </div>
+        </div>
+      </div>
+          </div>
+
+        </main>
+      </div>
+    </div>

@@ -27,9 +27,9 @@ import PackageDetailsModal from './components/PackageDetailsModal'
 import BankDetails from './components/BankDetails'
 import LiveChat from './components/LiveChat'
 
-export default function App() {
+export default function App({ initialLoginOpen = false }) {
   const [isModalOpen, setModalOpen] = useState(false)
-  const [isLoginModalOpen, setLoginModalOpen] = useState(false)
+  const [isLoginModalOpen, setLoginModalOpen] = useState(initialLoginOpen)
   const [isVisaSelectionOpen, setVisaSelectionOpen] = useState(false)
   const [isPassportFormOpen, setPassportFormOpen] = useState(false)
   const [isUSAVisaFormOpen, setUSAVisaFormOpen] = useState(false)
@@ -48,6 +48,14 @@ export default function App() {
   const [isPackageDetailsOpen, setPackageDetailsOpen] = useState(false)
   const [selectedPackageForDetails, setSelectedPackageForDetails] = useState(null)
   const [isBankDetailsOpen, setBankDetailsOpen] = useState(false)
+  const [bookingPrefillNotes, setBookingPrefillNotes] = useState('')
+  const [bookingPrefillService, setBookingPrefillService] = useState('Packages')
+
+  useEffect(() => {
+    if (initialLoginOpen) {
+      setLoginModalOpen(true)
+    }
+  }, [initialLoginOpen])
 
   const handleSavedFormsClick = () => {
     setShowSavedForms(true)
@@ -73,7 +81,10 @@ export default function App() {
   return (
     <div className="font-ui text-slate-100 min-h-screen">
       <Nav 
-        onPrimaryClick={() => setModalOpen(true)} 
+        onPrimaryClick={() => {
+          setBookingPrefillService('Packages')
+          setModalOpen(true)
+        }}
         onLoginClick={() => setLoginModalOpen(true)}
         onSavedFormsClick={handleSavedFormsClick}
         onMyRequestsClick={handleMyRequestsClick}
@@ -82,9 +93,17 @@ export default function App() {
       <main className="md:pl-72 pt-16 md:pt-0">
         <div id="home">
           <Hero
-            onPrimaryClick={() => setModalOpen(true)}
-            onBrowsePackages={() => {
-              document.getElementById('packages')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            onSearch={({ destination, startDate, endDate, guests }) => {
+              const lines = []
+              if (destination) lines.push(`Destination: ${destination}`)
+              if (startDate || endDate) {
+                const range = [startDate, endDate].filter(Boolean).join(' to ')
+                lines.push(`Travel dates: ${range}`)
+              }
+              if (guests) lines.push(`Guests: ${guests}`)
+              setBookingPrefillNotes(lines.join('\n'))
+              setBookingPrefillService('Packages')
+              setModalOpen(true)
             }}
           />
         </div>
@@ -92,7 +111,10 @@ export default function App() {
         <div id="services">
           <Services 
             onPassportClick={() => setPassportFormOpen(true)} 
-            onBookingClick={() => setModalOpen(true)}
+            onBookingClick={(service = 'Packages') => {
+              setBookingPrefillService(service)
+              setModalOpen(true)
+            }}
             onVisaClick={() => setVisaSelectionOpen(true)}
           />
         </div>
@@ -104,6 +126,7 @@ export default function App() {
             }} 
             onRequest={(pkg) => {
               setSelectedPackage(pkg)
+              setBookingPrefillService('Packages')
               setModalOpen(true)
             }}
           />
@@ -122,9 +145,16 @@ export default function App() {
 
       <LeadModal 
         open={isModalOpen} 
-        onClose={() => { setModalOpen(false); setSelectedDraftId(null); }} 
+        onClose={() => {
+          setModalOpen(false)
+          setSelectedDraftId(null)
+          setBookingPrefillNotes('')
+          setBookingPrefillService('Packages')
+        }} 
         selectedPackage={selectedPackage}
         draftId={selectedDraftId}
+        prefillNotes={bookingPrefillNotes}
+        prefillService={bookingPrefillService}
       />
       <VisaSelectionModal
         open={isVisaSelectionOpen}
@@ -165,6 +195,7 @@ export default function App() {
         package={selectedPackageForDetails}
         onRequest={() => {
           setSelectedPackage(selectedPackageForDetails)
+          setBookingPrefillService('Packages')
           setModalOpen(true)
         }}
       />

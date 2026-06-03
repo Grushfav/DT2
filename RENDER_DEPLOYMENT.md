@@ -1,6 +1,6 @@
 # Deploying Frontend to Render
 
-This guide will help you deploy the BT2 Horizon frontend (Vite + React) to Render as a static site.
+This guide will help you deploy the BT2 frontend (Vite + React) to Render as a static site.
 
 ## Prerequisites
 

@@ -27,7 +27,7 @@ export default function VisaSelectionModal({ open, onClose, onSelectPassport, on
             </button>
 
             <div className="mb-6">
-              <h2 className="text-3xl font-bold text-navy mb-2">Visa & Passport Services</h2>
+              <h2 className="text-3xl font-bold text-white mb-2">Visa & Passport Services</h2>
               <p className="text-slate-600">Select the service you need</p>
             </div>
 

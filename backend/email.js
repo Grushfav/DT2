@@ -51,7 +51,7 @@ async function sendEmail({ to, subject, html, text }) {
     }
 
     const mailOptions = {
-      from: `"BT2 Horizon" <${process.env.GMAIL_USER}>`,
+      from: `"BT2" <${process.env.GMAIL_USER}>`,
       to: to || process.env.NOTIFICATION_EMAIL || process.env.GMAIL_USER,
       subject: subject,
       html: html,

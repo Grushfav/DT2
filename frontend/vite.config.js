@@ -8,5 +8,12 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: ['socket.io-client']
-  }
+  },
+  server: {
+    // SPA: /admin and deep links work in dev
+    historyApiFallback: true,
+  },
+  preview: {
+    historyApiFallback: true,
+  },
 })

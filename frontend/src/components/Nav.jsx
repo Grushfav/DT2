@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useNotifications } from '../contexts/NotificationContext'
-import { API_BASE } from '../config/api'
 import { scrollToSection } from '../utils/scrollToSection'
+import SocialLinks from './SocialLinks'
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -34,6 +35,7 @@ export default function Nav({
   const [mobileOpen, setMobileOpen] = useState(false)
   const { user, logout, isAdmin, loading } = useAuth()
   const { unreadCount } = useNotifications()
+  const navigate = useNavigate()
 
   const goTo = (sectionId) => {
     scrollToSection(sectionId)
@@ -46,8 +48,8 @@ export default function Nav({
   }
 
   const goToAdmin = () => {
-    localStorage.setItem('frontend_url', window.location.origin)
-    window.location.href = `${API_BASE}/admin.html`
+    setMobileOpen(false)
+    navigate('/admin')
   }
 
   return (
@@ -56,7 +58,7 @@ export default function Nav({
         <div className="flex items-center gap-3 mb-8">
           <img src="/images/bt2_logo.png" alt="" className="w-11 h-11 rounded-lg object-contain" />
           <div>
-            <div className="font-serif text-lg leading-tight">BT2 Horizon</div>
+            <div className="font-serif text-lg leading-tight">BT2</div>
             <div className="text-xs text-white/60">Travel &amp; Visa</div>
           </div>
         </div>
@@ -137,13 +139,17 @@ export default function Nav({
               Sign in
             </button>
           )}
+          <div className="mt-4 pt-4 border-t border-white/10">
+            <div className="text-xs uppercase tracking-wide text-white/50 mb-2">Follow us</div>
+            <SocialLinks />
+          </div>
         </div>
       </aside>
 
       <header className="md:hidden fixed top-0 left-0 right-0 z-[100] bg-navy/90 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center justify-between">
         <button type="button" onClick={() => goTo('home')} className="flex items-center gap-2 text-white">
           <img src="/images/bt2_logo.png" alt="" className="w-9 h-9 rounded-lg" />
-          <span className="font-semibold">BT2 Horizon</span>
+          <span className="font-semibold">BT2</span>
         </button>
         <button
           type="button"
@@ -208,6 +214,10 @@ export default function Nav({
                   Sign in
                 </button>
               )}
+              <div className="pt-4 border-t border-white/10">
+                <div className="text-xs uppercase tracking-wide text-white/50 mb-2">Follow us</div>
+                <SocialLinks />
+              </div>
             </div>
           </div>
         </>

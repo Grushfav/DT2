@@ -40,4 +40,6 @@ npm start
 
 ## Admin panel
 
-Open `admin.html` via the running API: `http://localhost:4000/admin.html`
+The admin dashboard lives in the **frontend** at `http://localhost:5173/admin` (requires a user with `role: admin`).
+
+Set `FRONTEND_URL` on the backend so legacy `/admin.html` redirects correctly in production.

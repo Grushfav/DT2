@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
 import { apiFetch } from '../config/api'
 
 export default function FormDrafts({ onResumeDraft, onClose }) {
-  const { user, token } = useAuth()
+  const { user } = useAuth()
+  const { showToast } = useToast()
   const [drafts, setDrafts] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all') // all, draft, submitted
@@ -19,12 +21,9 @@ export default function FormDrafts({ onResumeDraft, onClose }) {
     try {
       setLoading(true)
       const params = new URLSearchParams()
-      if (user?.id) params.append('userId', user.id)
       if (filter !== 'all') params.append('status', filter)
 
-      const response = await apiFetch(`/api/form-drafts?${params}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
+      const response = await apiFetch(`/api/form-drafts?${params}`)
       if (response.ok) {
         const data = await response.json()
         setDrafts(data)
@@ -40,19 +39,17 @@ export default function FormDrafts({ onResumeDraft, onClose }) {
     if (!confirm('Delete this saved form?')) return
     
     try {
-      const response = await apiFetch(`/api/form-drafts/${draftId}`, {
-        method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
+      const response = await apiFetch(`/api/form-drafts/${draftId}`, { method: 'DELETE' })
       
       if (response.ok) {
+        showToast('Saved form deleted')
         fetchDrafts()
       } else {
-        alert('Failed to delete draft')
+        showToast('Failed to delete draft', 'error')
       }
     } catch (error) {
       console.error('Delete error:', error)
-      alert('Network error')
+      showToast('Network error', 'error')
     }
   }
 

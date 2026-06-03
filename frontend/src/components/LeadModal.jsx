@@ -1,253 +1,231 @@
-import React, { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
+import FormModal from './forms/FormModal'
+import { FormField, FormFooter, FORM_INPUT_CLASS, FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from './forms/FormField'
+import { useFormDraft } from './forms/useFormDraft'
+import { submitLead } from './forms/submitLead'
+import { isValidPhone, isValidEmail } from '../utils/formValidation'
+import { getUserContactPrefill } from '../utils/userContactPrefill'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
-
-export default function LeadModal({ open, onClose, selectedPackage, draftId = null }) {
+export default function LeadModal({
+  open,
+  onClose,
+  selectedPackage,
+  draftId = null,
+  prefillNotes = '',
+  prefillService = 'Packages',
+}) {
   const { user } = useAuth()
+  const { showToast } = useToast()
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [currentDraftId, setCurrentDraftId] = useState(draftId)
+  const [error, setError] = useState('')
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     email: '',
     service: 'Packages',
-    notes: ''
+    notes: '',
   })
 
-  // Load draft if draftId is provided
+  const calculateProgress = useCallback(() => {
+    const requiredFilled = ['name', 'phone'].filter((f) => formData[f]?.trim()).length
+    const optionalFilled = ['email', 'service', 'notes'].filter((f) => formData[f]?.trim()).length
+    return Math.round((requiredFilled / 2) * 70 + (optionalFilled / 3) * 30)
+  }, [formData])
+
+  const getFormDataForSave = useCallback(
+    () => ({
+      ...formData,
+      packageCode: selectedPackage?.code || null,
+    }),
+    [formData, selectedPackage]
+  )
+
+  const { currentDraftId, saving, saveDraft, loadDraft, markDraftSubmitted } = useFormDraft({
+    formType: 'booking',
+    formData,
+    open,
+    user,
+    submitted,
+    draftId,
+    calculateProgress,
+    getFormDataForSave,
+    shouldAutoSave: (data) => !!(data.name?.trim() || data.phone?.trim() || data.email?.trim()),
+  })
+
   useEffect(() => {
     if (draftId && open) {
-      loadDraft(draftId)
+      loadDraft(draftId).then((draft) => {
+        if (draft?.form_data) setFormData(draft.form_data)
+      })
+    } else if (open && !draftId) {
+      const contact = getUserContactPrefill(user)
+      setFormData({
+        name: contact.name,
+        phone: contact.phone,
+        email: contact.email,
+        service: selectedPackage ? 'Packages' : prefillService,
+        notes: prefillNotes,
+      })
     } else if (!open) {
       setSubmitted(false)
+      setError('')
       setFormData({ name: '', phone: '', email: '', service: 'Packages', notes: '' })
-      setCurrentDraftId(null)
     }
-  }, [open, draftId])
-
-  const loadDraft = async (id) => {
-    try {
-      const response = await fetch(`${API_BASE}/api/form-drafts/${id}`)
-      if (response.ok) {
-        const draft = await response.json()
-        setFormData(draft.form_data)
-        setCurrentDraftId(draft.id)
-      }
-    } catch (error) {
-      console.error('Failed to load draft:', error)
-    }
-  }
-
-  const saveDraft = async () => {
-    if (!user) {
-      alert('Please log in to save your form progress')
-      return
-    }
-
-    setSaving(true)
-    try {
-      const progress = calculateProgress()
-      const payload = {
-        userId: user.id,
-        formType: 'booking',
-        formData: {
-          ...formData,
-          packageCode: selectedPackage?.code || null
-        },
-        progressPercent: progress
-      }
-
-      const url = currentDraftId 
-        ? `${API_BASE}/api/form-drafts/${currentDraftId}`
-        : `${API_BASE}/api/form-drafts`
-      
-      const method = currentDraftId ? 'PUT' : 'POST'
-
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setCurrentDraftId(data.id)
-        alert('Form progress saved!')
-      }
-    } catch (error) {
-      console.error('Save draft error:', error)
-      alert('Failed to save draft')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const calculateProgress = () => {
-    const fields = ['name', 'phone', 'email', 'service', 'notes']
-    const filled = fields.filter(field => {
-      const value = formData[field]
-      return value && value.trim() !== ''
-    })
-    return Math.round((filled.length / fields.length) * 100)
-  }
-
-  // Auto-save draft every 30 seconds
-  useEffect(() => {
-    if (!open || !user || submitted) return
-
-    const autoSave = setInterval(() => {
-      if (formData.name || formData.phone || formData.email) {
-        saveDraft()
-      }
-    }, 30000) // Auto-save every 30 seconds
-
-    return () => clearInterval(autoSave)
-  }, [open, user, formData, submitted])
+  }, [open, draftId, prefillNotes, prefillService, selectedPackage, user, loadDraft])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
+    setError('')
 
+    if (!isValidPhone(formData.phone)) {
+      setError('Please enter a valid phone number (7–15 digits).')
+      return
+    }
+    if (formData.email?.trim() && !isValidEmail(formData.email)) {
+      setError('Please enter a valid email address.')
+      return
+    }
+
+    setLoading(true)
     try {
-      const response = await fetch(`${API_BASE}/api/leads`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          phone: formData.phone,
-          email: formData.email,
+      const { ok, data } = await submitLead({
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email?.trim() || null,
+        service: formData.service,
+        notes: formData.notes?.trim() || null,
+        packageCode: selectedPackage?.code || null,
+        userId: user?.id || null,
+        formPayload: {
+          type: 'booking',
           service: formData.service,
-          notes: formData.notes,
           packageCode: selectedPackage?.code || null,
-          userId: user?.id || null
-        })
+        },
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (ok) {
+        await markDraftSubmitted()
         setSubmitted(true)
       } else {
-        alert('Error: ' + (data.error || 'Failed to submit'))
+        setError(data.error || 'Failed to submit')
       }
-    } catch (error) {
-      console.error('Submit error:', error)
-      alert('Network error. Please try again.')
+    } catch (err) {
+      console.error('Submit error:', err)
+      setError('Network error. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+    <FormModal
+      open={open}
+      onClose={onClose}
+      title={submitted ? undefined : 'Start Your Booking'}
+      maxWidth="max-w-md"
+      sheetOnMobile
+    >
+      {submitted ? (
+        <div className="form-modal-light__success">
+          <div className="text-4xl mb-2">🎉</div>
+          <h4 className="text-lg font-semibold text-slate-800">Got it!</h4>
+          <p className="mt-2 text-slate-600">A BT2 Specialist will reach out to you within 2 hours.</p>
+          <button type="button" onClick={onClose} className="form-modal-light__btn-primary mt-6 px-8">
+            Close
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit}>
+          {selectedPackage && (
+            <div className="form-modal-light__package-badge">
+              Package code: <strong>{selectedPackage.code}</strong>
+            </div>
+          )}
+          {error && <div className="form-modal-light__error">{error}</div>}
 
-          <motion.div className="relative w-full md:w-2/3 lg:w-1/3 bg-white rounded-t-xl md:rounded-xl p-6 z-50" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 120 }}>
-            <button className="absolute right-4 top-4 text-slate-600" onClick={onClose}>Close</button>
+          <FormField id="lead-name" label="Name" required>
+            <input
+              id="lead-name"
+              required
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className={FORM_INPUT_CLASS}
+              placeholder="Your full name"
+              autoComplete="name"
+            />
+          </FormField>
 
-            {!submitted ? (
-              <form onSubmit={handleSubmit}>
-                <h3 className="text-2xl font-semibold mb-4">Start Your Booking</h3>
-                {selectedPackage && <div className="mb-3 text-sm bg-teal/10 text-teal p-2 rounded">Package code: <strong>{selectedPackage.code}</strong></div>}
-                
-                <label className="block text-sm text-slate-700 font-medium">Name *</label>
-                <input 
-                  required 
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
-                  className="w-full border px-3 py-2 rounded mt-1 mb-3" 
-                  placeholder="Your full name"
-                />
+          <FormField id="lead-phone" label="Phone Number" required>
+            <input
+              id="lead-phone"
+              required
+              type="tel"
+              inputMode="tel"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              className={FORM_INPUT_CLASS}
+              placeholder="+1 876 555 1234"
+              autoComplete="tel"
+            />
+          </FormField>
 
-                <label className="block text-sm text-slate-700 font-medium">Phone Number *</label>
-                <input 
-                  required 
-                  type="tel"
-                  inputMode="tel" 
-                  value={formData.phone}
-                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                  className="w-full border px-3 py-2 rounded mt-1 mb-3" 
-                  placeholder="+1 234 567 8900"
-                />
+          <FormField id="lead-email" label="Email" hint="Recommended so we can send your quote.">
+            <input
+              id="lead-email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className={FORM_INPUT_CLASS}
+              placeholder="your@email.com"
+              autoComplete="email"
+            />
+          </FormField>
 
-                <label className="block text-sm text-slate-700 font-medium">Email</label>
-                <input 
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="w-full border px-3 py-2 rounded mt-1 mb-3" 
-                  placeholder="your@email.com"
-                />
+          <FormField id="lead-service" label="Service">
+            <select
+              id="lead-service"
+              value={formData.service}
+              onChange={(e) => setFormData({ ...formData, service: e.target.value })}
+              className={FORM_SELECT_CLASS}
+            >
+              <option>Flights</option>
+              <option>Visa Assistance</option>
+              <option>Hotels</option>
+              <option>Group Travel</option>
+              <option>Packages</option>
+            </select>
+          </FormField>
 
-                <label className="block text-sm text-slate-700 font-medium">Service</label>
-                <select 
-                  value={formData.service}
-                  onChange={(e) => setFormData({...formData, service: e.target.value})}
-                  className="w-full border px-3 py-2 rounded mt-1 mb-3"
-                >
-                  <option>Flights</option>
-                  <option>Visa Assistance</option>
-                  <option>Hotels</option>
-                  <option>Packages</option>
-                </select>
+          <FormField id="lead-notes" label="Tell us the details">
+            <textarea
+              id="lead-notes"
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              className={FORM_TEXTAREA_CLASS}
+              rows={3}
+              placeholder="Tell us about your travel plans..."
+            />
+          </FormField>
 
-                <label className="block text-sm text-slate-700 font-medium">Notes</label>
-                <textarea 
-                  value={formData.notes}
-                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                  className="w-full border px-3 py-2 rounded mt-1 mb-3" 
-                  rows={3}
-                  placeholder="Tell us about your travel plans..."
-                ></textarea>
-
-                <div className="flex flex-col gap-3">
-                  <div className="flex gap-3">
-                    <button 
-                      type="submit" 
-                      disabled={loading}
-                      className="flex-1 bg-teal text-white px-4 py-2 rounded disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {loading ? 'Sending...' : 'Submit'}
-                    </button>
-                    <button type="button" onClick={onClose} className="px-4 py-2 rounded border">Cancel</button>
-                  </div>
-                  
-                  {user && (
-                    <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t">
-                      <span>Progress: {calculateProgress()}%</span>
-                      <button
-                        type="button"
-                        onClick={saveDraft}
-                        disabled={saving}
-                        className="text-teal hover:underline disabled:opacity-50"
-                      >
-                        {saving ? 'Saving...' : currentDraftId ? 'Update Saved' : 'Save Progress'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </form>
-            ) : (
-              <div className="text-center py-8">
-                <div className="text-4xl">🎉</div>
-                <h4 className="mt-4 text-lg font-semibold">Got it!</h4>
-                <p className="mt-2 text-slate-600">A BT2 Specialist will reach out to you within 2 hours.</p>
-                <div className="mt-6">
-                  <button onClick={onClose} className="px-4 py-2 bg-gold text-navy rounded">Close</button>
-                </div>
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
+          <FormFooter
+            progress={calculateProgress()}
+            saving={saving}
+            currentDraftId={currentDraftId}
+            onSaveDraft={saveDraft}
+            user={user}
+          >
+            <button type="submit" disabled={loading} className="form-modal-light__btn-primary">
+              {loading ? 'Sending...' : 'Submit'}
+            </button>
+            <button type="button" onClick={onClose} className="form-modal-light__btn-secondary">
+              Cancel
+            </button>
+          </FormFooter>
+        </form>
       )}
-    </AnimatePresence>
+    </FormModal>
   )
 }
