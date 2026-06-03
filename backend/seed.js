@@ -10,31 +10,31 @@ async function seed() {
     const existingPackages = await db.all('packages')
     
     console.log(`Found ${existingPosts.length} existing posts and ${existingPackages.length} existing packages`)
-    
-    // Delete existing data (uncomment if you want to reset)
-    // for (const post of existingPosts) {
-    //   await db.remove('posts', post.id)
-    // }
-    // for (const pkg of existingPackages) {
-    //   await db.remove('packages', pkg.id)
-    // }
 
-    // Insert sample post
-    const post = await db.insert('posts', { 
-      title: 'Welcome to BT2', 
-      slug: 'welcome', 
-      content: 'This is sample post content.' 
-    })
-    console.log('Created post:', post.id)
+    const existingPostSlugs = new Set(existingPosts.map((p) => p.slug))
+    if (!existingPostSlugs.has('welcome')) {
+      const post = await db.insert('posts', {
+        title: 'Welcome to BT2',
+        slug: 'welcome',
+        content: 'This is sample post content.',
+      })
+      console.log('Created post:', post.id)
+    } else {
+      console.log('Sample post already exists (slug: welcome)')
+    }
 
-    // Insert sample packages
+    const existingPackageCodes = new Set(existingPackages.map((p) => p.code))
     const packages = [
       { code: 'BT2-GRE-01', title: 'Greek Islands Escape', nights: 7, price: '$1,099', img: '/assets/santorini.jpg' },
       { code: 'BT2-LON-02', title: 'London City Break', nights: 4, price: '$899', img: '/assets/london.jpg' },
-      { code: 'BT2-CRB-03', title: 'Caribbean Getaway', nights: 5, price: '$1,299', img: '/assets/caribbean.jpg' }
+      { code: 'BT2-CRB-03', title: 'Caribbean Getaway', nights: 5, price: '$1,299', img: '/assets/caribbean.jpg' },
     ]
 
     for (const p of packages) {
+      if (existingPackageCodes.has(p.code)) {
+        console.log('Package already exists:', p.code)
+        continue
+      }
       const inserted = await db.insert('packages', p)
       console.log('Created package:', inserted.id, '-', inserted.title)
     }
