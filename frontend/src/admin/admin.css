@@ -1166,6 +1166,14 @@ body.admin-page-active::before {
   width: 100%;
 }
 
+/* Legacy floating-rail unread nodes — must stay hidden in in-page chat */
+#chatUnreadExpanded,
+#chatUnreadCollapsed,
+#chatUnreadCountExpanded,
+#chatUnreadCountCollapsed {
+  display: none !important;
+}
+
 .chat-panel {
   width: 100%;
   background: var(--bg-elevated);

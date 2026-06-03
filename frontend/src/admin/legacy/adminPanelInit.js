@@ -2,6 +2,8 @@
  * Admin panel logic (from backend/admin.html).
  * Initialized after React mounts AdminPanel markup.
  */
+import { io } from 'socket.io-client'
+
 export function initAdminPanel(deps = {}) {
   const navigate = deps.navigate || (() => {})
   const navigateToPublicSite = deps.goToPublicSite || (() => { window.location.href = '/' })
@@ -1746,14 +1748,6 @@ export function initAdminPanel(deps = {}) {
   
         $('refreshRequests').onclick = fetchRequests
   
-        setInterval(() => {
-          if (document.visibilityState === 'visible') {
-            fetchRequests()
-            updateStats()
-            refreshActivityLogIfActive()
-          }
-        }, 30000)
-  
         // Toasts & confirmations
         const toastContainer = document.createElement('div')
         toastContainer.className = 'toast-container'
@@ -2393,13 +2387,13 @@ export function initAdminPanel(deps = {}) {
         $('refreshActivity').onclick = fetchActivityLog
         window.fetchActivityLog = fetchActivityLog
   
-        setInterval(() => {
+        trackInterval(setInterval(() => {
           if (document.visibilityState === 'visible') {
             fetchRequests()
             updateStats()
             refreshActivityLogIfActive()
           }
-        }, 30000)
+        }, 30000))
   
         // Initial load — router loads data for the active view
         initAdminRouter()
@@ -2411,6 +2405,12 @@ export function initAdminPanel(deps = {}) {
         var chatConversations = []
         var chatUnreadCount = 0
         var selectedChatSessionId = null
+        var chatMessagesLoadSeq = 0
+        var lastMessagesFingerprint = ''
+        var lastConversationsFingerprint = ''
+        var chatConversationsLoading = false
+        var chatConversationsQueued = false
+        var chatSocket = null
         var usersMap = new Map() // Map user_id to user object
         const QUICK_REPLIES = [
           "Hello! How can I help you today?",
@@ -2449,68 +2449,175 @@ export function initAdminPanel(deps = {}) {
           }
         }
   
-        async function loadChatMessages(sessionId = null) {
-          try {
-            // If no sessionId provided, use the selected one
-            const targetSessionId = sessionId || selectedChatSessionId
-            
-            if (!targetSessionId) {
-              $('chatMessages').innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Select a conversation to view messages</div>'
-              return
-            }
-            
-            // Fetch messages for this specific session
-            const res = await fetch(apiUrl(`/api/chat/messages?sessionId=${encodeURIComponent(targetSessionId)}`), { 
-              headers: headers() 
-            })
-            
-            if (res.ok) {
-              chatMessages = await res.json()
-              renderChatMessages()
-              updateUnreadCount()
-            } else {
-              console.error('Failed to load messages:', res.status)
-              $('chatMessages').innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Failed to load messages</div>'
-            }
-          } catch (err) {
-            console.error('Failed to load chat messages:', err)
-            $('chatMessages').innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Error loading messages</div>'
-          }
+        function chatMessageHtml(msg) {
+          const isAdminMessage = !!msg.is_admin
+          const sender = msg.sender_name || (isAdminMessage ? 'Admin' : 'User')
+          const senderColor = isAdminMessage ? '#0FB7A4' : 'rgba(255,255,255,0.7)'
+          const safeMessage = String(msg.message).replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          return `
+            <div style="display: flex; justify-content: ${isAdminMessage ? 'flex-end' : 'flex-start'}; margin-bottom: 12px;">
+              <div class="chat-message ${isAdminMessage ? 'admin' : 'user'}" style="max-width: 80%;">
+                <div style="font-size: 11px; font-weight: 600; color: ${senderColor}; margin-bottom: 4px;">${sender}</div>
+                <div style="font-size: 13px;">${safeMessage}</div>
+                <div style="font-size: 10px; color: rgba(255,255,255,0.6); margin-top: 4px;">${time}</div>
+              </div>
+            </div>
+          `
         }
-  
-        function renderChatMessages() {
+
+        function messagesFingerprint(messages, sessionId) {
+          return messages
+            .filter((msg) => sameId(msg.session_id, sessionId))
+            .map((msg) => `${msg.id}:${msg.created_at}`)
+            .join('|')
+        }
+
+        async function loadChatMessages(sessionId = null) {
+          const targetSessionId = sessionId || selectedChatSessionId
           const container = $('chatMessages')
-          
-          // Check if a session is selected
-          if (!selectedChatSessionId) {
-            container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Select a conversation to view messages</div>'
+
+          if (!targetSessionId) {
+            if (container) {
+              container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Select a conversation to view messages</div>'
+            }
+            lastMessagesFingerprint = ''
             return
           }
-          
-          // Filter messages to only show those from the selected session
-          const filteredMessages = chatMessages.filter(msg => msg.session_id === selectedChatSessionId)
-          
+
+          const loadSeq = ++chatMessagesLoadSeq
+
+          try {
+            const res = await fetch(apiUrl(`/api/chat/messages?sessionId=${encodeURIComponent(targetSessionId)}`), {
+              headers: headers()
+            })
+
+            if (loadSeq !== chatMessagesLoadSeq) return
+            if (!sameId(targetSessionId, selectedChatSessionId)) return
+
+            if (res.ok) {
+              chatMessages = await res.json()
+              renderChatMessages(targetSessionId)
+            } else {
+              console.error('Failed to load messages:', res.status)
+              if (container) {
+                container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Failed to load messages</div>'
+              }
+              lastMessagesFingerprint = ''
+            }
+          } catch (err) {
+            if (loadSeq !== chatMessagesLoadSeq) return
+            console.error('Failed to load chat messages:', err)
+            if (container) {
+              container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Error loading messages</div>'
+            }
+            lastMessagesFingerprint = ''
+          }
+        }
+
+        function renderChatMessages(sessionId = selectedChatSessionId) {
+          const container = $('chatMessages')
+          if (!container) return
+
+          if (!sessionId) {
+            container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Select a conversation to view messages</div>'
+            lastMessagesFingerprint = ''
+            return
+          }
+
+          const filteredMessages = chatMessages.filter((msg) => sameId(msg.session_id, sessionId))
+          const fingerprint = messagesFingerprint(chatMessages, sessionId)
+
+          if (fingerprint === lastMessagesFingerprint && container.childElementCount > 0) {
+            return
+          }
+
+          lastMessagesFingerprint = fingerprint
+
           if (filteredMessages.length === 0) {
             container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">No messages yet. Start the conversation!</div>'
             return
           }
-          
-           container.innerHTML = filteredMessages.map(msg => {
-             // Admin view: admin messages (is_admin true) on the RIGHT, user messages on the LEFT
-             const isAdminMessage = !!msg.is_admin
-             
-             return `
-             <div style="display: flex; justify-content: ${isAdminMessage ? 'flex-end' : 'flex-start'}; margin-bottom: 12px;">
-               <div class="chat-message ${isAdminMessage ? 'admin' : 'user'}" style="max-width: 80%;">
-                 ${isAdminMessage ? `<div style="font-size: 11px; font-weight: 600; color: #0FB7A4; margin-bottom: 4px;">${msg.sender_name || 'Admin'}</div>` : `<div style="font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.7); margin-bottom: 4px;">${msg.sender_name || 'User'}</div>`}
-                 <div style="font-size: 13px;">${msg.message}</div>
-                 <div style="font-size: 10px; color: rgba(255,255,255,0.6); margin-top: 4px;">
-                   ${new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                 </div>
-               </div>
-             </div>
-           `}).join('')
+
+          const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80
+          container.innerHTML = filteredMessages.map((msg) => chatMessageHtml(msg)).join('')
+          if (nearBottom) {
+            container.scrollTop = container.scrollHeight
+          }
+        }
+
+        function appendChatMessage(message) {
+          if (!sameId(message.session_id, selectedChatSessionId)) return
+
+          const exists = chatMessages.some((msg) => sameId(msg.id, message.id))
+          if (exists) return
+
+          chatMessages.push(message)
+          lastMessagesFingerprint = messagesFingerprint(chatMessages, selectedChatSessionId)
+
+          const container = $('chatMessages')
+          if (!container) return
+
+          const emptyState = container.querySelector('div[style*="text-align: center"]')
+          if (emptyState && !container.querySelector('.chat-message')) {
+            container.innerHTML = ''
+          }
+
+          container.insertAdjacentHTML('beforeend', chatMessageHtml(message))
           container.scrollTop = container.scrollHeight
+        }
+
+        function upsertConversationFromMessage(message) {
+          const sessionId = message.session_id
+          let conv = chatConversations.find((item) => sameId(item.sessionId, sessionId))
+
+          if (!conv) {
+            conv = {
+              sessionId,
+              lastMessage: message,
+              unread: !message.is_admin && !message.read_at ? 1 : 0,
+              userId: message.user_id || null,
+              customerSenderName: !message.is_admin ? message.sender_name : null,
+              displayName: null
+            }
+            chatConversations.unshift(conv)
+          } else {
+            conv.lastMessage = message
+            if (!message.is_admin) {
+              if (message.user_id != null) conv.userId = message.user_id
+              if (message.sender_name) conv.customerSenderName = message.sender_name
+              if (!message.read_at && !sameId(sessionId, selectedChatSessionId)) {
+                conv.unread = (conv.unread || 0) + 1
+              }
+            }
+            chatConversations.sort((a, b) => {
+              const aTime = a.lastMessage ? new Date(a.lastMessage.created_at).getTime() : 0
+              const bTime = b.lastMessage ? new Date(b.lastMessage.created_at).getTime() : 0
+              return bTime - aTime
+            })
+          }
+
+          renderChatConversations()
+        }
+
+        function initChatSocket() {
+          if (chatSocket) return
+
+          const socketBase = getApiBase() || window.location.origin
+          chatSocket = io(socketBase, { transports: ['websocket', 'polling'] })
+
+          chatSocket.on('new_message', (message) => {
+            upsertConversationFromMessage(message)
+            appendChatMessage(message)
+            syncUnreadFromConversations()
+          })
+        }
+
+        function disconnectChatSocket() {
+          if (chatSocket) {
+            chatSocket.disconnect()
+            chatSocket = null
+          }
         }
   
         async function loadUsers() {
@@ -2602,24 +2709,30 @@ export function initAdminPanel(deps = {}) {
           }
         }
   
-        async function loadChatConversations() {
+        async function loadChatConversations(options = {}) {
+          const { skipMessages = false } = options
+
+          if (chatConversationsLoading) {
+            chatConversationsQueued = true
+            return
+          }
+
+          chatConversationsLoading = true
+
           try {
-            // Load users first to map user_ids to names
             await loadUsers()
-            
-            // Use the new sessions endpoint
+
             const res = await fetch(apiUrl('/api/chat/sessions'), { headers: headers() })
-            
+
             if (!res.ok) {
               const errorText = await res.text()
               console.error('Failed to fetch chat sessions:', res.status, errorText)
               $('chatConversationsList').innerHTML = `<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Error loading conversations: ${res.status}</div>`
               return
             }
-            
+
             const sessions = await res.json()
-            // Convert to format expected by render function
-            chatConversations = sessions.map(session => ({
+            chatConversations = sessions.map((session) => ({
               sessionId: session.sessionId,
               lastMessage: session.lastMessage,
               unread: session.unreadCount || 0,
@@ -2627,34 +2740,66 @@ export function initAdminPanel(deps = {}) {
               displayName: session.displayName,
               customerSenderName: session.customerSenderName
             }))
-            
-            // Auto-select most recent if none selected
-            if (!selectedChatSessionId && chatConversations.length > 0) {
-              selectedChatSessionId = chatConversations[0].sessionId
-            }
-            // Clear selection if no conversations
+
             if (chatConversations.length === 0) {
               selectedChatSessionId = null
+            } else if (selectedChatSessionId) {
+              const stillExists = chatConversations.some((conv) => sameId(conv.sessionId, selectedChatSessionId))
+              if (!stillExists) {
+                selectedChatSessionId = chatConversations[0].sessionId
+              }
+            } else {
+              selectedChatSessionId = chatConversations[0].sessionId
             }
-            
+
             renderChatConversations()
-            
-            // If we're on chat tab, ensure messages load for selected
-            if (chatActiveTab === 'chat' && selectedChatSessionId) {
+            syncUnreadFromConversations()
+
+            if (!skipMessages && chatActiveTab === 'chat' && selectedChatSessionId) {
               loadChatMessages(selectedChatSessionId)
             }
           } catch (err) {
             console.error('Failed to load conversations:', err)
             $('chatConversationsList').innerHTML = `<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">Error: ${err.message}</div>`
+          } finally {
+            chatConversationsLoading = false
+            if (chatConversationsQueued) {
+              chatConversationsQueued = false
+              loadChatConversations(options)
+            }
           }
         }
-  
+
+        function conversationsFingerprint() {
+          return chatConversations
+            .map((conv) => {
+              const lastId = conv.lastMessage?.id || ''
+              const lastAt = conv.lastMessage?.created_at || ''
+              return `${conv.sessionId}:${conv.unread}:${lastId}:${lastAt}`
+            })
+            .join(';')
+        }
+
         function renderChatConversations() {
           const container = $('chatConversationsList')
+          if (!container) return
+
           if (chatConversations.length === 0) {
             container.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.5); padding: 40px 20px;">No active conversations</div>'
+            lastConversationsFingerprint = ''
             return
           }
+
+          const fingerprint = conversationsFingerprint()
+          if (fingerprint === lastConversationsFingerprint && container.querySelector('.chat-conversation-item')) {
+            container.querySelectorAll('.chat-conversation-item').forEach((el) => {
+              const sid = el.getAttribute('data-session-id')
+              el.classList.toggle('active', sameId(sid, selectedChatSessionId))
+            })
+            return
+          }
+
+          lastConversationsFingerprint = fingerprint
 
           const escAttr = (val) =>
             String(val)
@@ -2662,11 +2807,11 @@ export function initAdminPanel(deps = {}) {
               .replace(/"/g, '&quot;')
               .replace(/'/g, '&#39;')
               .replace(/</g, '&lt;')
-          
-          container.innerHTML = chatConversations.map(conv => {
+
+          container.innerHTML = chatConversations.map((conv) => {
             const userName = getUserNameFromSession(conv)
             const lastMessageTime = conv.lastMessage ? formatLastMessageTime(conv.lastMessage.created_at) : ''
-            const isActive = conv.sessionId === selectedChatSessionId
+            const isActive = sameId(conv.sessionId, selectedChatSessionId)
             const preview = conv.lastMessage
               ? String(conv.lastMessage.message).replace(/</g, '&lt;').replace(/>/g, '&gt;')
               : ''
@@ -2681,11 +2826,15 @@ export function initAdminPanel(deps = {}) {
               </div>
               ${preview ? `<div style="font-size: 11px; color: rgba(255,255,255,0.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${preview}</div>` : ''}
             </div>
-          `}).join('')
+          `
+          }).join('')
         }
-  
+
         function selectChatConversation(sessionId) {
+          if (sameId(sessionId, selectedChatSessionId)) return
           selectedChatSessionId = sessionId
+          chatMessagesLoadSeq++
+          lastMessagesFingerprint = ''
           renderChatConversations()
           loadChatMessages(sessionId)
         }
@@ -2717,9 +2866,15 @@ export function initAdminPanel(deps = {}) {
             })
             
             if (res.ok) {
-              // Reload messages and conversations
-              await loadChatMessages(selectedChatSessionId)
-              await loadChatConversations()
+              const data = await res.json().catch(() => ({}))
+              if (data.message) {
+                upsertConversationFromMessage(data.message)
+                appendChatMessage(data.message)
+              } else if (!chatSocket?.connected) {
+                await loadChatMessages(selectedChatSessionId)
+              }
+              await loadChatConversations({ skipMessages: true })
+              syncUnreadFromConversations()
             } else {
               const error = await res.text()
               console.error('Failed to send message:', error)
@@ -2779,31 +2934,40 @@ export function initAdminPanel(deps = {}) {
         window.sendChatMessage = sendChatMessage
         window.selectChatConversation = selectChatConversation
   
+        function syncUnreadFromConversations() {
+          chatUnreadCount = chatConversations.reduce((total, conv) => total + (conv.unread || 0), 0)
+          setNavBadge('badgeChat', chatUnreadCount)
+
+          const tabBadge = $('chatTabBadge')
+          if (tabBadge) {
+            if (chatUnreadCount > 0) {
+              tabBadge.textContent = chatUnreadCount > 9 ? '9+' : chatUnreadCount
+              tabBadge.style.display = 'inline-block'
+            } else {
+              tabBadge.style.display = 'none'
+            }
+          }
+        }
+
         async function updateUnreadCount() {
+          if (chatConversations.length > 0) {
+            syncUnreadFromConversations()
+            return
+          }
+
           try {
-            // Use the sessions endpoint to get unread counts
             const res = await fetch(apiUrl('/api/chat/sessions'), { headers: headers() })
             if (res.ok) {
               const sessions = await res.json()
-              chatUnreadCount = sessions.reduce((total, session) => total + (session.unreadCount || 0), 0)
-              
-              // Update badges
-              setNavBadge('badgeChat', chatUnreadCount)
-              if (chatUnreadCount > 0) {
-                $('chatUnreadExpanded').style.display = 'block'
-                $('chatUnreadCountExpanded').textContent = chatUnreadCount > 9 ? '9+' : chatUnreadCount
-                $('chatUnreadCountExpanded').style.display = 'flex'
-                $('chatTabBadge').textContent = chatUnreadCount > 9 ? '9+' : chatUnreadCount
-                $('chatTabBadge').style.display = 'inline-block'
-                
-                $('chatUnreadCollapsed').style.display = 'block'
-                $('chatUnreadCountCollapsed').textContent = chatUnreadCount > 9 ? '9+' : chatUnreadCount
-                $('chatUnreadCountCollapsed').style.display = chatUnreadCount > 0 ? 'flex' : 'none'
-              } else {
-                $('chatUnreadExpanded').style.display = 'none'
-                $('chatTabBadge').style.display = 'none'
-                $('chatUnreadCollapsed').style.display = 'none'
-              }
+              chatConversations = sessions.map((session) => ({
+                sessionId: session.sessionId,
+                lastMessage: session.lastMessage,
+                unread: session.unreadCount || 0,
+                userId: session.userId,
+                displayName: session.displayName,
+                customerSenderName: session.customerSenderName
+              }))
+              syncUnreadFromConversations()
             }
           } catch (err) {
             console.error('Failed to update unread count:', err)
@@ -2813,18 +2977,24 @@ export function initAdminPanel(deps = {}) {
         // Initialize chat sidebar
         initChatSidebarHandlers()
         renderQuickReplies()
+        initChatSocket()
         loadChatConversations()
-        updateUnreadCount()
-        
-        // Refresh chat every 5 seconds
-        setInterval(() => {
-          if (document.visibilityState === 'visible') {
-            if (selectedChatSessionId) {
-              loadChatMessages(selectedChatSessionId)
-            }
-            loadChatConversations()
+
+        trackInterval(setInterval(() => {
+          if (document.visibilityState !== 'visible') return
+
+          const chatViewActive = $('view-chat')?.classList.contains('active')
+          if (!chatViewActive) {
+            updateUnreadCount()
+            return
           }
-        }, 5000)
+
+          const socketLive = chatSocket?.connected
+          if (!socketLive && selectedChatSessionId) {
+            loadChatMessages(selectedChatSessionId)
+          }
+          loadChatConversations({ skipMessages: socketLive })
+        }, 30000))
   
         function handleGoToPublicSite() {
           navigateToPublicSite()
@@ -2841,6 +3011,7 @@ export function initAdminPanel(deps = {}) {
   return {
     showView,
     cleanup() {
+      disconnectChatSocket()
       intervals.forEach((id) => clearInterval(id))
     },
   }
